@@ -99,6 +99,8 @@ function audit_action_label(string $action): string
         'start_day' => 'Started the day', 'close_day' => 'Closed the day', 'auto_close' => 'Auto-closed the day',
         'reopen_day' => 'Reopened the day', 'rate' => 'Rated', 'review' => 'Reviewed', 'finalise' => 'Finalised',
         'publish' => 'Published', 'acknowledge' => 'Acknowledged', 'backup' => 'Created backup', 'reopen' => 'Reopened',
+        'submit' => 'Sent to HR', 'verify' => 'Verified', 'request_changes' => 'Asked for changes', 'reveal' => 'Viewed full numbers',
+        'download' => 'Downloaded file', 'export' => 'Exported', 'lock' => 'Locked', 'unlock' => 'Unlocked',
     ][$action] ?? $action);
 }
 
@@ -108,5 +110,6 @@ function audit_entity_label(string $type): string
         'project' => 'Project', 'task' => 'Task', 'user' => 'User', 'client' => 'Client',
         'department' => 'Department', 'settings' => 'Settings', 'role' => 'Role', 'system' => 'System',
         'workday' => 'Work day', 'ai_tool' => 'AI tool', 'appraisal' => 'Appraisal', 'review' => 'Weekly review',
+        'employee' => 'Employee record',
     ][$type] ?? $type);
 }

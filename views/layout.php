@@ -27,6 +27,7 @@ $perfNav = [
 $peopleNav = [
     ['users', 'bi-people', t('Users'), can('users.view')],
     ['orgchart', 'bi-diagram-3', t('Org Chart'), can('users.view')],
+    ['hr', 'bi-person-vcard', t('Employee records'), hr_can_view() && !$updatePending, hr_can_manage() && !$updatePending ? hr_pending_count() : 0],
     ['departments', 'bi-collection', t('Departments'), can('departments.manage')],
 ];
 $adminNav = [
@@ -113,6 +114,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
           <ul class="dropdown-menu dropdown-menu-end">
             <li><h6 class="dropdown-header"><?= e(role_label($u['role'])) ?></h6></li>
             <li><a class="dropdown-item" href="<?= e(url('profile')) ?>"><i class="bi bi-person me-2"></i><?= e(t('My Profile')) ?></a></li>
+            <?php if (!$updatePending && hr_ready()): ?><li><a class="dropdown-item" href="<?= e(url('hr', ['a' => 'me'])) ?>"><i class="bi bi-person-vcard me-2"></i><?= e(t('My employee details')) ?></a></li><?php endif; ?>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="<?= e(url('logout')) ?>"><?= csrf_field() ?>

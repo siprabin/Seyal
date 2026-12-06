@@ -9,6 +9,13 @@
       e.preventDefault();
     }
   });
+  // ...and on links: <a href="..." data-confirm="This file has sensitive data.">
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-confirm]');
+    if (a && !window.confirm(a.getAttribute('data-confirm'))) {
+      e.preventDefault();
+    }
+  });
 
   // Auto-submit filter forms when a select changes: <form class="js-autosubmit">
   document.querySelectorAll('form.js-autosubmit select, form.js-autosubmit input[type=checkbox]').forEach(function (el) {

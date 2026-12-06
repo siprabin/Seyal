@@ -20,7 +20,25 @@
       <?php if (can('users.manage') && ($person['role'] !== ROLE_SUPER_ADMIN || is_super_admin())): ?>
         <div class="card-footer bg-white"><a href="<?= e(url('users', ['a' => 'edit', 'id' => $person['id']])) ?>" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-pencil"></i> <?= e(t('Edit user')) ?></a></div>
       <?php endif; ?>
+      <?php if ($person['role'] !== ROLE_CLIENT && hr_can_view()): ?>
+        <div class="card-footer bg-white"><a href="<?= e(url('hr', ['a' => 'view', 'id' => $person['id']])) ?>" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-person-vcard"></i> <?= e(t('Employee details')) ?></a></div>
+      <?php endif; ?>
     </div>
+    <?php if ($emergency !== null): ?>
+      <div class="card mt-3">
+        <div class="card-header"><i class="bi bi-heart-pulse text-danger me-1"></i> <?= e(t('Emergency info')) ?></div>
+        <?php if (!$emergency): ?><div class="card-body small text-muted"><?= e(t('Not filled in yet.')) ?></div><?php else: ?>
+        <ul class="list-group list-group-flush small">
+          <?php if (!empty($emergency['blood_group'])): ?><li class="list-group-item"><?= e(t('Blood group')) ?>: <strong><?= e($emergency['blood_group']) ?></strong></li><?php endif; ?>
+          <?php foreach (['emergency', 'emergency2'] as $p): if (empty($emergency[$p . '_name'])) { continue; } ?>
+            <li class="list-group-item"><?= e($emergency[$p . '_name']) ?>
+              <?php if (!empty($emergency[$p . '_relation'])): ?><span class="text-muted">(<?= e($emergency[$p . '_relation']) ?>)</span><?php endif; ?>
+              <?php if (!empty($emergency[$p . '_phone'])): ?><br><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $emergency[$p . '_phone'])) ?>" class="ltr"><i class="bi bi-telephone"></i> <?= e($emergency[$p . '_phone']) ?></a><?php endif; ?></li>
+          <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
   </div>
   <div class="col-lg-8">
     <div class="card mb-3">

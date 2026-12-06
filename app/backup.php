@@ -93,7 +93,11 @@ function zip_uploads(): ?string
             $zip->addFile($f, 'uploads/' . basename($f));
         }
     }
-    $zip->addFromString('README.txt', "Task attachments from Seyal, " . now() . ".\nRestore by copying the files back into the app's uploads/ folder.\n");
+    // Employee documents (already encrypted; they open only with the same app_key in config.php).
+    foreach (glob(APP_ROOT . '/uploads/hr/*.enc') ?: [] as $f) {
+        $zip->addFile($f, 'uploads/hr/' . basename($f));
+    }
+    $zip->addFromString('README.txt', "Task attachments and employee documents from Seyal, " . now() . ".\nRestore by copying the files back into the app's uploads/ folder.\nEmployee documents in uploads/hr/ are encrypted and open only with the app_key from the same config.php.\n");
     $zip->close();
     return $tmp;
 }

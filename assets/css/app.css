@@ -248,3 +248,8 @@ body { background: var(--app-bg); font-size: .925rem; }
   .help-guide { font-size: 11pt; }
   .help-guide h2 { break-after: avoid; }
 }
+
+/* Employee HR details */
+.text-pre-wrap { white-space: pre-wrap; word-break: break-word; }
+details > summary.btn { list-style: none; }
+details > summary.btn::-webkit-details-marker { display: none; }

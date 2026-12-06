@@ -28,6 +28,8 @@ function permission_list(): array
         'users.view'               => ['People', 'View the staff directory and org chart'],
         'users.manage'             => ['People', 'Add and edit users'],
         'departments.manage'       => ['People', 'Add and edit departments'],
+        'hr.view'                  => ['HR', 'View employees\' HR details and documents'],
+        'hr.manage'                => ['HR', 'Edit, verify, lock and export employees\' HR details'],
         'team.view_all'            => ['Daily work', 'See everyone\'s daily work logs'],
         'team.view_department'     => ['Daily work', 'See daily work logs of own department'],
         'reports.view'             => ['Performance', 'Open reports and exports (for the people and projects they can see)'],

@@ -118,6 +118,7 @@ Runs on Windows, Linux and macOS — on a laptop, an office server, a VPS or ord
 
 **People & access**
 - Users, departments, "Reports to" hierarchy with an **org chart**
+- **Employee records (HR):** employees fill in their own personal, address, emergency, Aadhaar / PAN / UAN / passport, bank, education and nominee details and upload document copies. HR verifies, asks for changes, locks and exports to Excel. Everything is **encrypted**; managers see only blood group and emergency contacts
 - Roles: Super Admin, Senior Management, Department Head, Project Manager / Team Lead, Team Member, Client — with an editable permissions matrix
 
 **Daily work**
@@ -464,7 +465,7 @@ Enter your company name, the first administrator's name, email and password (min
 
 **Step 4 — Finished**
 
-The database details are saved in **`config/config.php`** together with a random secret key used to encrypt stored passwords (SMTP, Teams). Keep this file private and back it up. The installer locks itself once this file exists.
+The database details are saved in **`config/config.php`** together with a random secret key used to encrypt stored passwords (SMTP, Teams) and employee HR details and documents. Keep this file private and back it up: without the key, that data cannot be read, even from a backup. The installer locks itself once this file exists.
 
 Click **Go to login** and sign in with the Super Admin email and password.
 
@@ -483,7 +484,7 @@ return array (
     'user' => 'seyal_user',
     'pass' => 'choose-a-strong-password',
   ),
-  'app_key'  => '…keep the existing value…',   // changing it makes saved SMTP/Teams passwords unreadable
+  'app_key'  => '…keep the existing value…',   // changing it makes saved SMTP/Teams passwords and employee HR details unreadable
   'base_url' => 'https://seyal.example.com',      // used in emails sent by the scheduler
   'debug'    => false,                          // true shows error details — never on a live site
 );
@@ -635,6 +636,8 @@ Several demo users start in another language (Anitha Hindi, Meena Tamil, Suresh 
 
 The Super Admin can change permissions under **Roles & Permissions**. Whatever the settings, people always see projects they manage, belong to or have tasks in.
 
+**Employee records (HR):** every employee fills in their own details under *their name → My employee details* and sends them to HR. To set up an HR person, give their role **View employees' HR details** and/or **Edit, verify, lock and export employees' HR details** under *Roles & Permissions* (no role has these by default; the Super Admin always does). They then get *People → Employee records*. A person's managers see only their blood group and emergency contacts. ID and bank numbers are masked until someone clicks *Show full numbers*, which is written to the audit log for HR; the audit log records which fields changed, never the values.
+
 **Weightage (1–5)** marks how big or important a task is. Project progress is weighted by it, and it feeds the performance score.
 
 **Due-date changes** on existing tasks (and target-date changes on projects) require a reason, recorded in the history. *Audit Log → Only due-date changes* lists them all.
@@ -726,7 +729,7 @@ Every page shows a small footer — *© year Your Company* on the left, *Powered
 <details>
 <summary><b>Backup and restore</b></summary>
 
-*Settings → Backup*: **Back up now** creates a full SQL dump (`.sql.gz`) in `storage/backups/`, downloadable from the same page. The nightly automatic backup keeps the last 14. **Download attachments (ZIP)** saves uploaded files, which are not in the database.
+*Settings → Backup*: **Back up now** creates a full SQL dump (`.sql.gz`) in `storage/backups/`, downloadable from the same page. The nightly automatic backup keeps the last 14. **Download attachments (ZIP)** saves uploaded files, which are not in the database, including employee documents (`uploads/hr/`, encrypted). Employee details and documents can be read only with the `app_key` from the same `config/config.php`, so keep a copy of that file with your backups.
 
 **Restore:** create an empty database, import the `.sql.gz` file (phpMyAdmin → *Import*, or `gunzip < backup.sql.gz | mysql -u seyal_user -p seyal`), point `config/config.php` at it, and copy the attachments back into `uploads/`.
 </details>
@@ -775,7 +778,8 @@ The translations were prepared by the project authors; reviews and corrections f
 - [ ] Use **Apache/LiteSpeed with `AllowOverride All`** or the **Nginx rules above**, so `config/`, `storage/`, `uploads/` and source folders are not reachable from the web. Test it: `https://your-site/config/config.php` must return **403 or 404**.
 - [ ] Use a dedicated database user with rights to this database only — not `root` — on any shared or public server.
 - [ ] Keep `'debug' => false` in `config/config.php`.
-- [ ] Back up `config/config.php` (it holds the encryption key) along with your database backups.
+- [ ] Back up `config/config.php` (it holds the encryption key for passwords and employee HR details) along with your database backups.
+- [ ] Give the HR permissions only to the people who handle employee records, and delete HR Excel exports once used.
 - [ ] Wipe demo data before going live.
 - [ ] Optionally delete `install/index.php` after installation.
 

@@ -3,6 +3,14 @@
   <h1><?= e(t('Welcome, :name', ['name' => $u['name']])) ?></h1>
   <div class="actions text-muted small align-self-center"><?= e(fmt_date(today())) ?></div>
 </div>
+<?php $hrMine = hr_ready() ? hr_profile((int)$u['id']) : null; ?>
+<?php if ($hrMine && !$hrMine['locked'] && in_array($hrMine['status'], ['none', 'draft', 'changes'], true)): ?>
+  <div class="alert alert-<?= $hrMine['status'] === 'changes' ? 'warning' : 'info' ?> d-flex flex-wrap align-items-center gap-2">
+    <i class="bi bi-person-vcard fs-5"></i>
+    <span class="flex-grow-1"><?= e($hrMine['status'] === 'changes' ? t('HR asked you to update your employee details.') : t('Please complete your employee details for HR.')) ?></span>
+    <a href="<?= e(url('hr', ['a' => 'edit', 'id' => $u['id']])) ?>" class="btn btn-sm btn-primary"><?= e(t('Fill in now')) ?></a>
+  </div>
+<?php endif; ?>
 
 <div class="row g-3 mb-3">
   <div class="col-lg-<?= $teamToday ? '7' : '12' ?>">

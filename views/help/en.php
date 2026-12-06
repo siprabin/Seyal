@@ -13,6 +13,7 @@ $sections = [
     'projects'  => 'Projects and tasks',
     'managers'  => 'For managers',
     'perf'      => 'Performance and appraisals',
+    'hr'        => 'Your employee details (HR)',
     'reports'   => 'Reports and exports',
     'clients'   => 'Clients and the client portal',
     'admin'     => 'For administrators',
@@ -104,6 +105,23 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Performance score (0–100)</strong> = weightage × quality × on-time, compared with the best possible. Late tasks count at a reduced value (set by the administrator).</li>
   <li><strong>Appraisals</strong> go <em>Draft</em> → <em>Finalised</em> (figures frozen) → <em>Published</em>. The employee is emailed, reads it and clicks <em>Acknowledge</em>.</li>
   <li><strong>Employees see their own scores only after an appraisal is published.</strong></li>
+</ul>
+
+<h2 id="hr">Your employee details (HR)</h2>
+<p>HR keeps one record per employee: personal details, address, emergency contacts, Aadhaar, PAN, UAN, passport, bank account for salary, education, nominee and employment details, plus document copies.</p>
+<ol>
+  <li>Open your name at the top right → <strong>My employee details</strong> (the dashboard also reminds you until you have sent them).</li>
+  <li>Click <strong>Fill in my details</strong>. Fields marked <span class="text-danger">*</span> are needed. Use <strong>Save draft</strong> to finish later.</li>
+  <li>Click <strong>Save and send to HR</strong>. Then upload copies (Aadhaar card, PAN card, certificates and so on) under <strong>Documents</strong>: PDF, JPG, PNG or WEBP, up to 5 MB each.</li>
+  <li>HR checks your details and marks them <em>Verified</em>, or asks for changes (you'll see their note on the dashboard). After HR <em>locks</em> your record, ask HR to make any further change.</li>
+</ol>
+<p><strong>Who sees what:</strong> only you and HR see your details. Your managers see only your blood group and emergency contacts (on your page under Users). ID and bank numbers are hidden as <span class="font-monospace">•••• 1234</span> until someone clicks <em>Show full numbers</em>; when HR does that, it is recorded in the audit log. To change a saved number, type the new one; leave the box empty to keep it.</p>
+<h3>For HR <?= $who('HR') ?></h3>
+<ul>
+  <li>Give your HR role <em>View employees' HR details</em> and/or <em>Edit, verify, lock and export</em> under <strong>Roles &amp; Permissions</strong> (the Super Admin always has both). <strong>People → Employee records</strong> then lists everyone, with a badge for records waiting for you.</li>
+  <li>Open a record to <strong>Mark as verified</strong>, <strong>Ask for changes</strong> (write what to fix), <strong>Lock</strong> it, fill in the <em>Employment</em> section (employee ID, joining date, type, location, probation, last working day) and keep private <em>HR notes</em>.</li>
+  <li><strong>Export to Excel</strong> gives every detail in full, for payroll or PF filing. Keep that file safe and delete it when done; each export is recorded in the audit log.</li>
+  <li>Everything is stored encrypted with the <code>app_key</code> in <code>config/config.php</code>. <strong>Keep a safe copy of that file</strong>: without it, the details and documents cannot be read, even from a backup.</li>
 </ul>
 
 <h2 id="reports">Reports and exports</h2>

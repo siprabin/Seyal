@@ -1,0 +1,144 @@
+<?php
+$pid = (int)$person['id'];
+$fields = hr_fields();
+$status = $profile['status'];
+$manage = hr_can_manage();
+$showPrivate = hr_can_view();
+$hasSensitive = (bool)array_filter($fields, fn($f, $k) => !empty($f['sensitive']) && ($values[$k] ?? '') !== '', ARRAY_FILTER_USE_BOTH);
+$docTypes = hr_doc_types();
+$post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
+?>
+<?php if (hr_can_view() && !$isSelf): ?>
+  <div class="mb-2 small"><a href="<?= e(url('hr')) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(t('Employee records')) ?></a></div>
+<?php endif; ?>
+<div class="page-head">
+  <h1 class="d-flex align-items-center gap-2 flex-wrap"><?= avatar($person['name']) ?> <?= e($isSelf ? t('My employee details') : $person['name']) ?>
+    <?= hr_status_badge($status) ?><?php if ($profile['locked']): ?> <span class="badge bg-dark"><i class="bi bi-lock-fill"></i> <?= e(t('Locked')) ?></span><?php endif; ?></h1>
+  <div class="actions d-flex flex-wrap gap-2">
+    <?php if ($hasSensitive): ?>
+      <?php if ($revealed): ?>
+        <form method="post" action="<?= $post('hide') ?>"><?= csrf_field() ?><button class="btn btn-outline-secondary"><i class="bi bi-eye-slash"></i> <?= e(t('Hide numbers')) ?></button></form>
+      <?php else: ?>
+        <form method="post" action="<?= $post('reveal') ?>"<?= $isSelf ? '' : ' data-confirm="' . e(t('Full numbers will be shown for 5 minutes. This is recorded in the audit log.')) . '"' ?>><?= csrf_field() ?><button class="btn btn-outline-secondary"><i class="bi bi-eye"></i> <?= e(t('Show full numbers')) ?></button></form>
+      <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($canEdit): ?>
+      <a href="<?= e(url('hr', ['a' => 'edit', 'id' => $pid])) ?>" class="btn btn-primary"><i class="bi bi-pencil"></i> <?= e($isSelf && in_array($status, ['none', 'draft', 'changes'], true) ? t('Fill in my details') : t('Edit details')) ?></a>
+    <?php endif; ?>
+  </div>
+</div>
+
+<?php if ($status === 'changes' && $profile['hr_note']): ?>
+  <div class="alert alert-danger"><i class="bi bi-exclamation-circle"></i> <strong><?= e(t('HR asked for changes:')) ?></strong> <?= nl2br(e($profile['hr_note'])) ?></div>
+<?php endif; ?>
+<?php if ($isSelf): ?>
+  <?php if ($profile['locked']): ?>
+    <div class="alert alert-secondary small"><i class="bi bi-lock"></i> <?= e(t('Your details are locked by HR. Ask HR if something needs to change.')) ?></div>
+  <?php elseif (in_array($status, ['none', 'draft'], true)): ?>
+    <div class="alert alert-info small"><i class="bi bi-info-circle"></i> <?= e(t('Please fill in your details and send them to HR. You can save and come back later.')) ?></div>
+  <?php endif; ?>
+  <p class="small text-muted"><i class="bi bi-shield-lock"></i> <?= e(t('Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.')) ?></p>
+<?php endif; ?>
+
+<div class="row g-3">
+  <div class="col-lg-8 order-2 order-lg-1">
+    <?php foreach (hr_groups() as $g => [$title, $icon]):
+        $groupFields = array_filter($fields, fn($f) => $f['group'] === $g && (empty($f['private']) || $showPrivate));
+        if (!$groupFields) { continue; } ?>
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi <?= e($icon) ?> me-1"></i> <?= e($title) ?></div>
+        <div class="card-body">
+          <dl class="row mb-0 small">
+            <?php foreach ($groupFields as $k => $f): $v = $values[$k] ?? ''; ?>
+              <dt class="col-sm-5 fw-normal text-muted"><?= e($f['label']) ?></dt>
+              <dd class="col-sm-7<?= ($f['type'] ?? '') === 'textarea' ? ' text-pre-wrap' : '' ?>">
+                <?php if ($v === ''): ?><span class="text-muted">—</span>
+                <?php elseif (!empty($f['sensitive']) && !$revealed): ?><span class="font-monospace ltr"><?= e(hr_mask($v)) ?></span>
+                <?php else: ?><span<?= !empty($f['sensitive']) ? ' class="font-monospace ltr"' : '' ?>><?= e(hr_display($f, $v)) ?></span><?php endif; ?>
+              </dd>
+            <?php endforeach; ?>
+          </dl>
+        </div>
+      </div>
+    <?php endforeach; ?>
+
+    <div class="card mb-3" id="documents">
+      <div class="card-header"><i class="bi bi-paperclip me-1"></i> <?= e(t('Documents')) ?> <span class="badge bg-light text-dark"><?= count($docs) ?></span></div>
+      <?php if (!$docs): ?><div class="card-body text-muted small"><?= e(t('No documents yet.')) ?></div><?php else: ?>
+      <ul class="list-group list-group-flush small">
+        <?php foreach ($docs as $d): $canDelete = $manage || ($isSelf && !$profile['locked'] && (int)$d['uploaded_by'] === uid()); ?>
+          <li class="list-group-item d-flex align-items-center gap-2 flex-wrap">
+            <i class="bi <?= $d['mime'] === 'application/pdf' ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' ?> fs-5"></i>
+            <div class="min-w-0 flex-grow-1">
+              <div class="fw-semibold"><?= e($docTypes[$d['doc_type']] ?? $d['doc_type']) ?></div>
+              <a href="<?= e(url('hr', ['a' => 'doc', 'doc' => $d['id']])) ?>" target="_blank" rel="noopener" class="text-decoration-none text-break"><?= e($d['original_name']) ?></a>
+              <span class="text-muted">· <?= e(human_size((int)$d['size_bytes'])) ?> · <?= e(fmt_date(substr($d['created_at'], 0, 10))) ?><?= $d['uploader'] ? ' · ' . e($d['uploader']) : '' ?></span>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('hr', ['a' => 'doc', 'doc' => $d['id'], 'download' => 1])) ?>" title="<?= e(t('Download')) ?>" aria-label="<?= e(t('Download')) ?>"><i class="bi bi-download"></i></a>
+            <?php if ($canDelete): ?>
+              <form method="post" action="<?= e(url('hr', ['a' => 'doc_delete', 'doc' => $d['id']])) ?>" data-confirm="<?= e(t('Delete this file?')) ?>"><?= csrf_field() ?>
+                <button class="btn btn-sm btn-outline-danger" title="<?= e(t('Delete')) ?>" aria-label="<?= e(t('Delete')) ?>"><i class="bi bi-trash"></i></button></form>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+      <?php if ($canEdit): ?>
+        <form method="post" enctype="multipart/form-data" action="<?= $post('upload') ?>" class="card-footer bg-white row g-2 align-items-end mx-0">
+          <?= csrf_field() ?>
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="doc_type"><?= e(t('Document type')) ?></label>
+            <select class="form-select form-select-sm" id="doc_type" name="doc_type" required>
+              <option value="">—</option>
+              <?php foreach ($docTypes as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="hr_file"><?= e(t('File')) ?></label>
+            <input type="file" class="form-control form-control-sm" id="hr_file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+          </div>
+          <div class="col-md-3"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-upload"></i> <?= e(t('Upload')) ?></button></div>
+          <div class="col-12 form-text mt-1"><?= e(t('PDF, JPG, PNG or WEBP, up to :n MB. Files are stored encrypted.', ['n' => HR_DOC_MAX_MB])) ?></div>
+        </form>
+      <?php endif; ?>
+    </div>
+  </div>
+
+  <div class="col-lg-4 order-1 order-lg-2">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between small mb-1"><span><?= e(t('Required details')) ?></span><strong><?= hr_completeness($values) ?>%</strong></div>
+        <?= progress_bar(hr_completeness($values)) ?>
+        <ul class="list-unstyled small text-muted mt-3 mb-0">
+          <li><i class="bi bi-envelope me-1"></i> <?= e($person['email']) ?></li>
+          <li><i class="bi bi-collection me-1"></i> <?= e($person['department_name'] ?: '—') ?> · <?= e($person['designation'] ?: role_label($person['role'])) ?></li>
+          <?php if ($profile['submitted_at']): ?><li><i class="bi bi-send me-1"></i> <?= e(t('Sent to HR on :date', ['date' => fmt_datetime($profile['submitted_at'])])) ?></li><?php endif; ?>
+          <?php if ($status === 'verified' && $profile['verified_at']): ?><li class="text-success"><i class="bi bi-patch-check me-1"></i> <?= e(t('Verified by :name on :date', ['name' => $verifier ?: '—', 'date' => fmt_datetime($profile['verified_at'])])) ?></li><?php endif; ?>
+          <?php if ($profile['updated_at']): ?><li><i class="bi bi-clock me-1"></i> <?= e(t('Last updated')) ?>: <?= e(fmt_datetime($profile['updated_at'])) ?></li><?php endif; ?>
+        </ul>
+      </div>
+    </div>
+
+    <?php if ($manage): ?>
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-person-check me-1"></i> <?= e(t('HR actions')) ?></div>
+        <div class="card-body d-grid gap-2">
+          <?php if ($status !== 'verified'): ?>
+            <form method="post" action="<?= $post('verify') ?>" class="d-grid"><?= csrf_field() ?>
+              <button class="btn btn-success"><i class="bi bi-patch-check"></i> <?= e(t('Mark as verified')) ?></button></form>
+          <?php endif; ?>
+          <form method="post" action="<?= $post($profile['locked'] ? 'unlock' : 'lock') ?>" class="d-grid"><?= csrf_field() ?>
+            <button class="btn btn-outline-secondary"><i class="bi <?= $profile['locked'] ? 'bi-unlock' : 'bi-lock' ?>"></i> <?= e($profile['locked'] ? t('Unlock') : t('Lock (employee cannot edit)')) ?></button></form>
+          <details>
+            <summary class="btn btn-outline-danger w-100"><i class="bi bi-arrow-return-left"></i> <?= e(t('Ask for changes')) ?></summary>
+            <form method="post" action="<?= $post('changes') ?>" class="mt-2"><?= csrf_field() ?>
+              <label class="form-label small" for="hr_note"><?= e(t('What should the employee change?')) ?></label>
+              <textarea class="form-control form-control-sm mb-2" id="hr_note" name="note" rows="3" maxlength="500" required></textarea>
+              <button class="btn btn-sm btn-danger"><?= e(t('Send')) ?></button>
+            </form>
+          </details>
+        </div>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>

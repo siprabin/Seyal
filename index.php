@@ -30,6 +30,7 @@ $routes = [
     'profile'     => 'profile',
     'about'       => 'about',
     'help'        => 'help',
+    'hr'          => 'hr',
     'myday'       => 'myday',
     'team'        => 'team',
     'aitools'     => 'aitools',

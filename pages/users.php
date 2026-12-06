@@ -87,7 +87,12 @@ switch ($action) {
              ORDER BY t.due_date IS NULL, t.due_date LIMIT 20",
             array_merge([$person['id']], $sp)
         );
-        render('users/view', ['pageTitle' => $person['name'], 'person' => $person, 'reports' => $reports, 'tasks' => $tasks]);
+        // Blood group and emergency contacts for the person's managers and HR (nothing else from the HR record).
+        $emergency = null;
+        if ($person['role'] !== ROLE_CLIENT && hr_ready() && hr_can_see_emergency((int)$person['id'])) {
+            $emergency = array_intersect_key(hr_values((int)$person['id']), array_filter(hr_fields(), fn($f) => !empty($f['emergency'])));
+        }
+        render('users/view', ['pageTitle' => $person['name'], 'person' => $person, 'reports' => $reports, 'tasks' => $tasks, 'emergency' => $emergency]);
         break;
 
     case 'create':

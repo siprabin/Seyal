@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'உங்கள் விவரங்கள் HR-ஆல் பூட்டப்பட்டுள்ளன. ஏதாவது மாற்ற வேண்டுமெனில் HR-இடம் கேளுங்கள்.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'உங்கள் விவரங்கள் குறியாக்கம் செய்து சேமிக்கப்படுகின்றன. HR மட்டுமே அவற்றைப் பார்க்க முடியும். உங்கள் மேலாளருக்கு உங்கள் இரத்த வகையும் அவசரத் தொடர்புகளும் மட்டுமே தெரியும்.',
     'needed before sending to HR' => 'HR-க்கு அனுப்பும் முன் தேவை',
+    'HR access' => 'HR அணுகல்',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'இவரது பங்கு எதுவாக இருந்தாலும், ஒவ்வொரு ஊழியரின் HR விவரங்களையும் ஆவணங்களையும் பார்க்க (அல்லது திருத்த, சரிபார்க்க, ஏற்றுமதி செய்ய) அனுமதிக்கும். சூப்பர் அட்மின் மட்டுமே இதை மாற்ற முடியும்.',
+    'Only what their role allows' => 'அவரது பங்கு அனுமதிப்பது மட்டும்',
+    'View HR records' => 'HR பதிவுகளைப் பார்க்கலாம்',
+    'View and manage HR records' => 'HR பதிவுகளைப் பார்க்கவும் நிர்வகிக்கவும் முடியும்',
 ];

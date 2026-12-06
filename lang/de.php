@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'Ihre Angaben wurden von HR gesperrt. Wenden Sie sich an HR, wenn etwas geändert werden muss.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'Ihre Angaben werden verschlüsselt gespeichert. Nur HR kann sie sehen. Ihre Führungskraft sieht nur Ihre Blutgruppe und Ihre Notfallkontakte.',
     'needed before sending to HR' => 'vor dem Senden an HR erforderlich',
+    'HR access' => 'HR-Zugriff',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'Erlaubt dieser Person unabhängig von ihrer Rolle, die HR-Angaben und Dokumente aller Mitarbeiter zu sehen (oder auch zu bearbeiten, zu prüfen und zu exportieren). Nur ein Super-Admin kann das ändern.',
+    'Only what their role allows' => 'Nur was die Rolle erlaubt',
+    'View HR records' => 'HR-Akten ansehen',
+    'View and manage HR records' => 'HR-Akten ansehen und verwalten',
 ];

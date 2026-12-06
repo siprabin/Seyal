@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'قامت الموارد البشرية بقفل بياناتك. اطلب منها إن احتجت إلى أي تغيير.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'تُخزَّن بياناتك مشفّرة، ولا يراها إلا قسم الموارد البشرية. يرى مديرك فصيلة دمك وجهات اتصال الطوارئ فقط.',
     'needed before sending to HR' => 'مطلوب قبل الإرسال إلى الموارد البشرية',
+    'HR access' => 'صلاحية الموارد البشرية',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'يتيح لهذا الشخص، أيًّا كان دوره، عرض بيانات ومستندات الموارد البشرية لجميع الموظفين (أو أيضًا تعديلها والتحقق منها وتصديرها). لا يمكن تغيير ذلك إلا للمسؤول الأعلى.',
+    'Only what their role allows' => 'ما يسمح به دوره فقط',
+    'View HR records' => 'عرض سجلات الموارد البشرية',
+    'View and manage HR records' => 'عرض سجلات الموارد البشرية وإدارتها',
 ];

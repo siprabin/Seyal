@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'మీ వివరాలను HR లాక్ చేసింది. ఏదైనా మార్చాలంటే HRని అడగండి.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'మీ వివరాలు ఎన్‌క్రిప్ట్ చేసి నిల్వ చేయబడతాయి. HR మాత్రమే వాటిని చూడగలదు. మీ మేనేజర్‌కు మీ రక్త వర్గం మరియు అత్యవసర సంప్రదింపులు మాత్రమే కనిపిస్తాయి.',
     'needed before sending to HR' => 'HRకి పంపే ముందు అవసరం',
+    'HR access' => 'HR యాక్సెస్',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'వీరి పాత్ర ఏదైనా, ప్రతి ఉద్యోగి HR వివరాలు మరియు పత్రాలను చూడటానికి (లేదా సవరించడం, ధృవీకరించడం, ఎగుమతి చేయడానికి) అనుమతిస్తుంది. సూపర్ అడ్మిన్ మాత్రమే దీన్ని మార్చగలరు.',
+    'Only what their role allows' => 'వారి పాత్ర అనుమతించేంత మాత్రమే',
+    'View HR records' => 'HR రికార్డులు చూడవచ్చు',
+    'View and manage HR records' => 'HR రికార్డులు చూడవచ్చు మరియు నిర్వహించవచ్చు',
 ];

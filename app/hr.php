@@ -143,14 +143,34 @@ function hr_status_badge(string $status): string
 
 /* ---------- access ---------- */
 
+/** Per-person HR access (users.hr_access), set by a Super Admin on the user's edit form. */
+const HR_ACCESS_NONE = 0;
+const HR_ACCESS_VIEW = 1;
+const HR_ACCESS_MANAGE = 2;
+
+function hr_access_levels(): array
+{
+    return [
+        HR_ACCESS_NONE   => t('Only what their role allows'),
+        HR_ACCESS_VIEW   => t('View HR records'),
+        HR_ACCESS_MANAGE => t('View and manage HR records'),
+    ];
+}
+
+function hr_user_access(): int
+{
+    return (int)(user()['hr_access'] ?? HR_ACCESS_NONE);
+}
+
+/** From the role (Roles & Permissions) or from the person's own HR access setting. */
 function hr_can_view(): bool
 {
-    return can('hr.view') || can('hr.manage');
+    return can('hr.view') || hr_can_manage() || hr_user_access() >= HR_ACCESS_VIEW;
 }
 
 function hr_can_manage(): bool
 {
-    return can('hr.manage');
+    return can('hr.manage') || hr_user_access() >= HR_ACCESS_MANAGE;
 }
 
 /** Blood group and emergency contacts: the person, HR, and anyone above them in "Reports to". */

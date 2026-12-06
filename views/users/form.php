@@ -55,6 +55,17 @@
           <label class="form-check-label" for="is_active"><?= e(t('Active (can log in)')) ?></label>
         </div>
       </div>
+      <?php if (is_super_admin() && ($person['role'] ?? '') !== ROLE_SUPER_ADMIN): ?>
+        <div class="col-md-4">
+          <label class="form-label" for="hr_access"><i class="bi bi-person-vcard"></i> <?= e(t('HR access')) ?></label>
+          <select class="form-select" id="hr_access" name="hr_access">
+            <?php foreach (hr_access_levels() as $lvl => $label): ?><option value="<?= (int)$lvl ?>"<?= selected((int)$v('hr_access', 0), $lvl) ?>><?= e($label) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-md-8 d-flex align-items-end">
+          <div class="form-text mb-2"><?= e(t('Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.')) ?></div>
+        </div>
+      <?php endif; ?>
       <div class="col-12"><hr class="my-1"></div>
       <div class="col-md-6">
         <label class="form-label" for="password"><?= e($person ? t('New password (leave blank to keep the current one)') : t('Password')) ?><?= $person ? '' : ' <span class="text-danger">*</span>' ?></label>

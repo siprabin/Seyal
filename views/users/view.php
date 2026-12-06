@@ -7,7 +7,10 @@
         <h1 class="h5 mt-2 mb-0"><?= e($person['name']) ?></h1>
         <div class="text-muted small"><?= e($person['designation']) ?></div>
         <div class="mt-2"><span class="badge bg-primary-subtle text-primary-emphasis"><?= e(role_label($person['role'])) ?></span>
-          <?php if (!$person['is_active']): ?><span class="badge bg-secondary"><?= e(t('Inactive')) ?></span><?php endif; ?></div>
+          <?php if (!$person['is_active']): ?><span class="badge bg-secondary"><?= e(t('Inactive')) ?></span><?php endif; ?>
+          <?php if ((int)($person['hr_access'] ?? 0) > 0 && (is_super_admin() || hr_can_view())): ?>
+            <span class="badge bg-info-subtle text-info-emphasis" title="<?= e(t('HR access')) ?>"><i class="bi bi-person-vcard"></i> <?= e(hr_access_levels()[(int)$person['hr_access']] ?? '') ?></span>
+          <?php endif; ?></div>
       </div>
       <ul class="list-group list-group-flush small">
         <li class="list-group-item"><i class="bi bi-envelope me-2 text-muted"></i><a href="mailto:<?= e($person['email']) ?>"><?= e($person['email']) ?></a></li>

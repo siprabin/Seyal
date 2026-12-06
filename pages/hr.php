@@ -112,6 +112,9 @@ switch ($action) {
         $pid = (int)$person['id'];
         $profile = hr_profile($pid);
         if (!hr_can_edit($person, $profile)) {
+            if ($pid !== uid()) {
+                abort(403); // e.g. HR with view-only access
+            }
             flash('warning', t('Your details are locked by HR. Ask HR if something needs to change.'));
             redirect($back($pid));
         }

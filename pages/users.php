@@ -16,6 +16,7 @@ function describe_user(array $u): array
         'phone'       => $u['phone'],
         'lang'        => $u['lang'],
         'is_active'   => (string)(int)$u['is_active'],
+        'hr_access'   => hr_access_levels()[(int)($u['hr_access'] ?? 0)] ?? '',
     ];
 }
 
@@ -118,6 +119,13 @@ switch ($action) {
                 'lang'          => isset(SUPPORTED_LANGS[input('lang')]) ? input('lang') : 'en',
                 'is_active'     => input('is_active') ? 1 : 0,
             ];
+            // HR access gives everyone's ID and bank details, so only a Super Admin grants it.
+            if (is_super_admin() && $roleSlug !== ROLE_SUPER_ADMIN) {
+                $lvl = (int)input('hr_access', 0);
+                $d['hr_access'] = isset(hr_access_levels()[$lvl]) ? $lvl : HR_ACCESS_NONE;
+            } elseif ($roleSlug === ROLE_SUPER_ADMIN) {
+                $d['hr_access'] = HR_ACCESS_NONE; // Super Admins already have everything.
+            }
             if ($isSelf) {
                 // You cannot demote or deactivate yourself.
                 $d['role_id'] = (int)$person['role_id'];

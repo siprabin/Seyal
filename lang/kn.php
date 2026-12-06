@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'ನಿಮ್ಮ ವಿವರಗಳನ್ನು HR ಲಾಕ್ ಮಾಡಿದೆ. ಏನಾದರೂ ಬದಲಾಯಿಸಬೇಕಾದರೆ HR ಅನ್ನು ಕೇಳಿ.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ. HR ಮಾತ್ರ ಅವುಗಳನ್ನು ನೋಡಬಹುದು. ನಿಮ್ಮ ವ್ಯವಸ್ಥಾಪಕರಿಗೆ ನಿಮ್ಮ ರಕ್ತದ ಗುಂಪು ಮತ್ತು ತುರ್ತು ಸಂಪರ್ಕಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',
     'needed before sending to HR' => 'HR ಗೆ ಕಳುಹಿಸುವ ಮೊದಲು ಅಗತ್ಯ',
+    'HR access' => 'HR ಪ್ರವೇಶ',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'ಇವರ ಪಾತ್ರ ಯಾವುದೇ ಇರಲಿ, ಪ್ರತಿಯೊಬ್ಬ ಉದ್ಯೋಗಿಯ HR ವಿವರಗಳು ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ನೋಡಲು (ಅಥವಾ ಸಂಪಾದಿಸಲು, ಪರಿಶೀಲಿಸಲು ಮತ್ತು ರಫ್ತು ಮಾಡಲು) ಅನುಮತಿಸುತ್ತದೆ. ಸೂಪರ್ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಇದನ್ನು ಬದಲಾಯಿಸಬಹುದು.',
+    'Only what their role allows' => 'ಅವರ ಪಾತ್ರ ಅನುಮತಿಸುವಷ್ಟು ಮಾತ್ರ',
+    'View HR records' => 'HR ದಾಖಲೆಗಳನ್ನು ನೋಡಬಹುದು',
+    'View and manage HR records' => 'HR ದಾಖಲೆಗಳನ್ನು ನೋಡಬಹುದು ಮತ್ತು ನಿರ್ವಹಿಸಬಹುದು',
 ];

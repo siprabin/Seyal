@@ -1128,4 +1128,9 @@ return [
     'Your details are locked by HR. Ask HR if something needs to change.' => 'RR. HH. ha bloqueado sus datos. Pida a RR. HH. si necesita cambiar algo.',
     'Your details are stored encrypted. Only HR can see them. Your manager sees only your blood group and emergency contacts.' => 'Sus datos se guardan cifrados. Solo RR. HH. puede verlos. Su responsable solo ve su grupo sanguíneo y sus contactos de emergencia.',
     'needed before sending to HR' => 'obligatorio antes de enviar a RR. HH.',
+    'HR access' => 'Acceso de RR. HH.',
+    'Lets this person see (or also edit, verify and export) every employee\'s HR details and documents, whatever their role. Only a Super Admin can change this.' => 'Permite a esta persona, sea cual sea su rol, ver (o también editar, verificar y exportar) los datos y documentos de RR. HH. de todos los empleados. Solo un superadministrador puede cambiarlo.',
+    'Only what their role allows' => 'Solo lo que permite su rol',
+    'View HR records' => 'Ver fichas de RR. HH.',
+    'View and manage HR records' => 'Ver y gestionar fichas de RR. HH.',
 ];

@@ -61,6 +61,7 @@ $keepFilters = isset($filters) ? array_filter([
     <li class="nav-item"><a class="nav-link<?= $tab === 'view' ? ' active' : '' ?>" href="<?= e(url('projects', ['a' => 'view', 'id' => $project['id']] + $keepFilters)) ?>"><i class="bi bi-list-task"></i> <?= e(t('List')) ?></a></li>
     <li class="nav-item"><a class="nav-link<?= $tab === 'board' ? ' active' : '' ?>" href="<?= e(url('projects', ['a' => 'board', 'id' => $project['id']] + $keepFilters)) ?>"><i class="bi bi-kanban"></i> <?= e(t('Board')) ?></a></li>
     <li class="nav-item"><a class="nav-link<?= $tab === 'history' ? ' active' : '' ?>" href="<?= e(url('projects', ['a' => 'history', 'id' => $project['id']])) ?>"><i class="bi bi-clock-history"></i> <?= e(t('History')) ?></a></li>
+    <?php if (chat_can_use()): ?><li class="nav-item"><a class="nav-link" href="<?= e(url('chat', ['a' => 'project', 'id' => $project['id']])) ?>"><i class="bi bi-chat-dots"></i> <?= e(t('Chat')) ?></a></li><?php endif; ?>
   </ul>
   <?php if (can_create_task($project)): ?>
     <a href="<?= e(url('tasks', ['a' => 'create', 'project' => $project['id']])) ?>" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-lg"></i> <?= e(t('Add task')) ?></a>

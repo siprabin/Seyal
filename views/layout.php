@@ -6,12 +6,14 @@ $current = $_GET['p'] ?? 'dashboard';
 $updatePending = !empty($GLOBALS['APP_UPDATE_PENDING']);
 $myDay = (!$updatePending && daylog_enabled_for($u)) ? get_work_day((int)$u['id'], today()) : null;
 $hasTeam = !$updatePending && team_member_ids();
+$whatsNew = !$updatePending && whats_new_available();
 $nav = [
     ['dashboard', 'bi-speedometer2', t('Dashboard'), true],
     ['overview', 'bi-activity', t('Project Pulse'), !$updatePending && ($hasTeam || can('projects.view_all') || can('reports.view'))],
     ['myday', 'bi-sunrise', t('My Day'), !$updatePending],
     ['team', 'bi-people-fill', t('Team Day'), $hasTeam],
     ['mytasks', 'bi-check2-square', t('My Tasks'), true],
+    ['chat', 'bi-chat-dots', t('Chat'), $chatOn = !$updatePending && chat_can_use(), $chatOn ? chat_menu_badge() : 0, 'chat'],
     ['projects', 'bi-kanban', t('Projects'), true],
     ['clients', 'bi-building', t('Clients'), can('clients.view')],
 ];
@@ -48,6 +50,9 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
         [$p, $icon, $label] = $item;
         $active = $current === $p ? ' active' : '';
         $badgeHtml = !empty($item[4]) ? '<span class="badge rounded-pill bg-danger ms-auto">' . (int)$item[4] . '</span>' : '';
+        if (!empty($item[5])) { // live badge, kept up to date by app.js
+            $badgeHtml = '<span class="badge rounded-pill bg-danger ms-auto' . (empty($item[4]) ? ' d-none' : '') . '" data-badge="' . e($item[5]) . '">' . (int)($item[4] ?? 0) . '</span>';
+        }
         echo '<a class="nav-link' . $active . '" href="' . e(url($p)) . '" data-tour="nav-' . e($p) . '"><i class="bi ' . $icon . '"></i><span>' . e($label) . '</span>' . $badgeHtml . '</a>';
     }
 };
@@ -101,6 +106,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
           <button class="btn btn-link text-body px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e(t('Help')) ?>" title="<?= e(t('Help')) ?>"><i class="bi bi-question-circle fs-5"></i></button>
           <ul class="dropdown-menu dropdown-menu-end">
             <?php if (!$updatePending): ?><li><button type="button" class="dropdown-item" data-tour-start><i class="bi bi-signpost-split me-2"></i><?= e(t('Take the tour')) ?></button></li><?php endif; ?>
+            <?php if ($whatsNew): ?><li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#whatsNew"><i class="bi bi-stars me-2"></i><?= e(t('What\'s new')) ?></button></li><?php endif; ?>
             <li><a class="dropdown-item" href="<?= e(url('help')) ?>"><i class="bi bi-book me-2"></i><?= e(t('Help guide')) ?></a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item small" href="<?= e(APP_SUPPORT_URL) ?>" target="_blank" rel="noopener"><i class="bi bi-life-preserver me-2"></i><?= e(t('Contact support')) ?></a></li>
@@ -149,8 +155,9 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
     'saveFailed' => t('Could not save. The page will reload.'),
     'locating' => t('Getting your location…'),
     'locationRequired' => t('Your location is needed to start or close your day. Allow location access in your browser and try again.'),
-], JSON_UNESCAPED_UNICODE) ?>};</script>
+], JSON_UNESCAPED_UNICODE) ?><?= $chatOn ? ', chatBadgeUrl: ' . json_encode(url('chat', ['a' => 'badge'])) . ', chatBadgeMs: ' . CHAT_BADGE_MS : '' ?>};</script>
 <script src="<?= asset('js/app.js') ?>"></script>
+<?php if ($whatsNew) require APP_ROOT . '/views/partials/whats_new.php'; ?>
 <?php if (!$updatePending): ?>
 <script>window.SEYAL_TOUR = <?= json_encode(tour_config(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <script src="<?= asset('js/tour.js') ?>"></script>

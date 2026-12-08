@@ -84,7 +84,7 @@ function audit_field_label(?string $field): string
         'phone' => 'Phone', 'head' => 'Department head', 'contact_person' => 'Contact person',
         'address' => 'Address', 'notes' => 'Notes', 'password' => 'Password', 'lang' => 'Language',
         'permissions' => 'Permissions', 'setting' => 'Setting', 'rating' => 'Rating',
-        'member_tasks' => 'Team members can add their own tasks', 'hr_access' => 'HR access',
+        'member_tasks' => 'Team members can add their own tasks', 'hr_access' => 'HR access', 'topic' => 'Topic',
     ];
     return $field ? t($map[$field] ?? $field) : '';
 }
@@ -101,6 +101,8 @@ function audit_action_label(string $action): string
         'publish' => 'Published', 'acknowledge' => 'Acknowledged', 'backup' => 'Created backup', 'reopen' => 'Reopened',
         'submit' => 'Sent to HR', 'verify' => 'Verified', 'request_changes' => 'Asked for changes', 'reveal' => 'Viewed full numbers',
         'download' => 'Downloaded file', 'export' => 'Exported', 'lock' => 'Locked', 'unlock' => 'Unlocked',
+        'archive' => 'Archived', 'unarchive' => 'Restored', 'add_member' => 'Added people', 'remove_member' => 'Removed a person',
+        'remove_message' => 'Removed a message',
     ][$action] ?? $action);
 }
 
@@ -110,6 +112,6 @@ function audit_entity_label(string $type): string
         'project' => 'Project', 'task' => 'Task', 'user' => 'User', 'client' => 'Client',
         'department' => 'Department', 'settings' => 'Settings', 'role' => 'Role', 'system' => 'System',
         'workday' => 'Work day', 'ai_tool' => 'AI tool', 'appraisal' => 'Appraisal', 'review' => 'Weekly review',
-        'employee' => 'Employee record',
+        'employee' => 'Employee record', 'channel' => 'Chat channel',
     ][$type] ?? $type);
 }

@@ -256,4 +256,28 @@
       clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }, 15000);
   }
+
+  // Chat unread badge in the menu (and in the tab title), refreshed every 30 seconds while the tab is in view.
+  // An open conversation (assets/js/chat.js) updates it as part of its own, faster checks.
+  var chatBadge = document.querySelector('[data-badge="chat"]');
+  if (chatBadge && window.APP.chatBadgeUrl) {
+    var baseTitle = document.title.replace(/^\(\d+\) /, '');
+    window.seyalChatBadge = function (n) {
+      chatBadge.textContent = n;
+      chatBadge.classList.toggle('d-none', !n);
+      document.title = (n ? '(' + n + ') ' : '') + baseTitle;
+    };
+    window.seyalChatBadge(parseInt(chatBadge.textContent, 10) || 0);
+    if (!document.querySelector('[data-chat]')) {
+      var checkBadge = function () {
+        if (document.hidden) return;
+        fetch(window.APP.chatBadgeUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { if (j && j.ok) window.seyalChatBadge(j.total); })
+          .catch(function () {});
+      };
+      setInterval(checkBadge, window.APP.chatBadgeMs || 30000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBadge(); });
+    }
+  }
 })();

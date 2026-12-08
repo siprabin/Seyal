@@ -193,14 +193,16 @@ switch ($action) {
             'priority' => filter_values('priority', array_keys(priorities())),
             'due'      => filter_values('due', array_keys(due_filter_choices())),
         ];
+        // The List opens without Done tasks: every status except Done is ticked until the person
+        // picks statuses themselves (the filter form sends fs=1, so "none ticked" then means all).
+        $statusDefault = $action === 'view' && !isset($_GET['status']) && !isset($_GET['fs']);
+        if ($statusDefault) {
+            $filters['status'] = array_values(array_diff(array_keys(task_statuses()), ['done']));
+        }
         $where = ['t.project_id = ?'];
         $params = [$project['id']];
         if ($sql = search_filter_sql($filters['q'], $params)) {
             $where[] = $sql;
-        }
-        if ($filters['status']) {
-            $where[] = 't.status IN (' . in_list($filters['status']) . ')';
-            $params = array_merge($params, $filters['status']);
         }
         if ($filters['assignee']) {
             $ids = array_values(array_filter($filters['assignee'], fn($a) => $a !== 'none'));
@@ -220,6 +222,14 @@ switch ($action) {
         }
         if ($sql = due_filter_sql($filters['due'], $params)) {
             $where[] = $sql;
+        }
+        // How many Done tasks the default hides (with the other filters applied), for the "Show them" link.
+        $hiddenDone = $statusDefault
+            ? (int)val('SELECT COUNT(*) FROM tasks t WHERE ' . implode(' AND ', $where) . " AND t.status = 'done'", $params)
+            : 0;
+        if ($filters['status']) {
+            $where[] = 't.status IN (' . in_list($filters['status']) . ')';
+            $params = array_merge($params, $filters['status']);
         }
         $tasks = rows(
             'SELECT t.*, u.name AS assignee_name, pt.title AS parent_title,
@@ -246,6 +256,7 @@ switch ($action) {
             'project' => $project, 'info' => $info, 'tasks' => $tasks, 'members' => $members,
             'progress' => project_progress([(int)$project['id']])[(int)$project['id']],
             'canManage' => $canManage, 'filters' => $filters, 'tab' => $action, 'assigneeChoices' => $assigneeChoices,
+            'statusDefault' => $statusDefault, 'hiddenDone' => $hiddenDone,
             'extraScripts' => $action === 'board' ? ['vendor/sortable/Sortable.min.js', 'js/kanban.js'] : [],
         ]);
         break;

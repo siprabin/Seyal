@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'Solo lo que permite su rol',
     'View HR records' => 'Ver fichas de RR. HH.',
     'View and manage HR records' => 'Ver y gestionar fichas de RR. HH.',
+    ':n done tasks hidden.' => ':n tareas terminadas ocultas.',
+    'All tasks here are done.' => 'Todas las tareas de aquí están terminadas.',
+    'Show them' => 'Mostrarlas',
 ];

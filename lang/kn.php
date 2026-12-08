@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'ಅವರ ಪಾತ್ರ ಅನುಮತಿಸುವಷ್ಟು ಮಾತ್ರ',
     'View HR records' => 'HR ದಾಖಲೆಗಳನ್ನು ನೋಡಬಹುದು',
     'View and manage HR records' => 'HR ದಾಖಲೆಗಳನ್ನು ನೋಡಬಹುದು ಮತ್ತು ನಿರ್ವಹಿಸಬಹುದು',
+    ':n done tasks hidden.' => ':n ಪೂರ್ಣಗೊಂಡ ಕಾರ್ಯಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ.',
+    'All tasks here are done.' => 'ಇಲ್ಲಿನ ಎಲ್ಲಾ ಕಾರ್ಯಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ.',
+    'Show them' => 'ಅವುಗಳನ್ನು ತೋರಿಸಿ',
 ];

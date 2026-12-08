@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'వారి పాత్ర అనుమతించేంత మాత్రమే',
     'View HR records' => 'HR రికార్డులు చూడవచ్చు',
     'View and manage HR records' => 'HR రికార్డులు చూడవచ్చు మరియు నిర్వహించవచ్చు',
+    ':n done tasks hidden.' => ':n పూర్తయిన పనులు దాచబడ్డాయి.',
+    'All tasks here are done.' => 'ఇక్కడి అన్ని పనులు పూర్తయ్యాయి.',
+    'Show them' => 'వాటిని చూపండి',
 ];

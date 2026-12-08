@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'அவரது பங்கு அனுமதிப்பது மட்டும்',
     'View HR records' => 'HR பதிவுகளைப் பார்க்கலாம்',
     'View and manage HR records' => 'HR பதிவுகளைப் பார்க்கவும் நிர்வகிக்கவும் முடியும்',
+    ':n done tasks hidden.' => ':n முடிந்த பணிகள் மறைக்கப்பட்டுள்ளன.',
+    'All tasks here are done.' => 'இங்குள்ள அனைத்துப் பணிகளும் முடிந்துவிட்டன.',
+    'Show them' => 'அவற்றைக் காட்டு',
 ];

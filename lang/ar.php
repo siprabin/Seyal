@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'ما يسمح به دوره فقط',
     'View HR records' => 'عرض سجلات الموارد البشرية',
     'View and manage HR records' => 'عرض سجلات الموارد البشرية وإدارتها',
+    ':n done tasks hidden.' => 'تم إخفاء :n من المهام المنجزة.',
+    'All tasks here are done.' => 'جميع المهام هنا منجزة.',
+    'Show them' => 'إظهارها',
 ];

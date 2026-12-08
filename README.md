@@ -111,7 +111,7 @@ Runs on Windows, Linux and macOS — on a laptop, an office server, a VPS or ord
 - Projects → tasks → subtasks with assignee, priority, **weightage (1–5)**, estimated hours, start and due dates
 - List view and drag-and-drop **Kanban board**, comments, file attachments
 - **My Tasks:** everything assigned to you across projects, with an **Add task** button (pick the project in one click) and filters — search, plus project, status, priority and due date, each allowing several choices
-- The same **multi-select filters** on each project's task list and board — search, status, assignee (including *Unassigned*), priority and due date
+- The same **multi-select filters** on each project's task list and board — search, status, assignee (including *Unassigned*), priority and due date. The task list opens with *Done* tasks hidden (one click shows them)
 - Clients, or mark a project as *Internal*
 - Optional per project: **team members add their own tasks** (always assigned to themselves; only managers assign work to others or set weightage)
 - **Audit log** of every change — changing a due date requires a reason

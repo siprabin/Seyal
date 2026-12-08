@@ -20,6 +20,9 @@
           <?= $person['reports_to'] ? '<a href="' . e(url('users', ['a' => 'view', 'id' => $person['reports_to']])) . '">' . e($person['manager_name']) . '</a>' : '—' ?></li>
         <li class="list-group-item text-muted"><i class="bi bi-clock me-2"></i><?= e(t('Last login')) ?>: <?= e($person['last_login_at'] ? fmt_datetime($person['last_login_at']) : t('Never')) ?></li>
       </ul>
+      <?php if ((int)$person['id'] !== uid() && chat_can_use() && isset(chat_people()[(int)$person['id']])): ?>
+        <div class="card-footer bg-white"><a href="<?= e(url('chat', ['a' => 'dm', 'user' => $person['id']])) ?>" class="btn btn-primary btn-sm w-100"><i class="bi bi-chat-dots"></i> <?= e(t('Send a message')) ?></a></div>
+      <?php endif; ?>
       <?php if (can('users.manage') && ($person['role'] !== ROLE_SUPER_ADMIN || is_super_admin())): ?>
         <div class="card-footer bg-white"><a href="<?= e(url('users', ['a' => 'edit', 'id' => $person['id']])) ?>" class="btn btn-outline-primary btn-sm w-100"><i class="bi bi-pencil"></i> <?= e(t('Edit user')) ?></a></div>
       <?php endif; ?>

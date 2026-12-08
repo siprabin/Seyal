@@ -32,6 +32,7 @@ if ($h['entity_id'] && $h['action'] !== 'delete') {
         'user' => can('users.view') ? url('users', ['a' => 'view', 'id' => $h['entity_id']]) : null,
         'workday' => url('team', ['a' => 'day', 'id' => $h['entity_id']]),
         'employee' => hr_can_view() ? url('hr', ['a' => 'view', 'id' => $h['entity_id']]) : null,
+        'channel' => chat_can_use() ? url('chat', ['a' => 'settings', 'c' => $h['entity_id']]) : null,
         default => null,
     };
 }

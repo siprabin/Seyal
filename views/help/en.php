@@ -11,6 +11,7 @@ $sections = [
     'ai'        => 'Recording AI use',
     'mytasks'   => 'My Tasks',
     'projects'  => 'Projects and tasks',
+    'chat'      => 'Team chat',
     'managers'  => 'For managers',
     'perf'      => 'Performance and appraisals',
     'hr'        => 'Your employee details (HR)',
@@ -88,6 +89,18 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Comments and files</strong> can be added on every task.</li>
   <li><strong>Who adds tasks:</strong> project managers (and above) add and assign tasks. If a project has <em>Team members can add their own tasks</em> switched on, its team members can add tasks too — always assigned to themselves, and without setting the weightage.</li>
 </ul>
+
+<h2 id="chat">Team chat</h2>
+<p>Open <strong>Chat</strong> in the menu. The red number next to it counts new messages for you.</p>
+<ul>
+  <li><strong>Channels</strong> are for a topic or a team. Everyone is in <strong>#general</strong>. Use <i class="bi bi-search"></i> to browse and join other channels; managers and above can create new ones with <i class="bi bi-plus-lg"></i>. A <i class="bi bi-lock"></i> private channel can be found and read only by the people in it; anyone in it can add others.</li>
+  <li><strong>Projects:</strong> every project has its own chat. You are added to the chats of the projects you are on, and the <strong>Chat</strong> tab on a project page opens it. Everyone who can see the project can read its chat.</li>
+  <li><strong>Direct messages</strong> are between two people. Click <i class="bi bi-plus-lg"></i> next to <em>Direct messages</em>, or <strong>Send a message</strong> on someone's page under Users. <strong>Nobody else can read them, not even the Super Admin.</strong></li>
+  <li><strong>Writing:</strong> <kbd>Enter</kbd> sends, <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. Type <code>@</code> and a name to mention someone (it is highlighted for them and counts even in a muted chat), and <code>#123</code> to link task 123. <code>*bold*</code>, <code>_italic_</code> and <code>`code`</code> work too. Point at your own message to edit or delete it.</li>
+  <li><strong>Mute</strong> (<i class="bi bi-bell"></i>) a busy conversation so it stops adding to your count; mentions still count. You can leave a channel, except #general and the chats of projects you are on.</li>
+  <li>New messages show up within a few seconds while the chat is open. Use the search box at the top of the list to find old messages in your conversations.</li>
+</ul>
+<p><strong>Who controls channels:</strong> whoever created a channel can rename it, remove people from a private channel or archive it (an archived channel stays readable). People with the <em>chat moderator</em> permission (the Super Admin by default) can do this for any channel they can see and remove messages in it. Who may chat and create channels is set under <strong>Roles &amp; Permissions</strong>.</p>
 
 <h2 id="managers">For managers <?= $who('Managers') ?></h2>
 <h3>Team Day</h3>

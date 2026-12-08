@@ -116,6 +116,12 @@ Runs on Windows, Linux and macOS — on a laptop, an office server, a VPS or ord
 - Optional per project: **team members add their own tasks** (always assigned to themselves; only managers assign work to others or set weightage)
 - **Audit log** of every change — changing a due date requires a reason
 
+**Team chat**
+- **Channels** (public or private, everyone in *#general*), a **chat for every project** (its team is added automatically) and **direct messages**
+- @mentions, `#123` task links, light formatting, edit and delete, unread counts in the menu, mute, search
+- Direct messages and private channels are readable only by their members, not even by the Super Admin
+- Works on any shared host: new messages arrive within a few seconds by polling (no WebSocket server needed)
+
 **People & access**
 - Users, departments, "Reports to" hierarchy with an **org chart**
 - **Employee records (HR):** employees fill in their own personal, address, emergency, Aadhaar / PAN / UAN / passport, bank, education and nominee details and upload document copies. HR verifies, asks for changes, locks and exports to Excel. Everything is **encrypted**; managers see only blood group and emergency contacts
@@ -637,6 +643,8 @@ Several demo users start in another language (Anitha Hindi, Meena Tamil, Suresh 
 The Super Admin can change permissions under **Roles & Permissions**. Whatever the settings, people always see projects they manage, belong to or have tasks in.
 
 **Employee records (HR):** every employee fills in their own details under *their name → My employee details* and sends them to HR. To set up an HR person, the Super Admin edits that user and sets **HR access** to *View HR records* or *View and manage HR records*; this works whatever their role, so it doesn't open the records to everyone else in that role. (To give a whole role HR access instead, tick **View employees' HR details** and/or **Edit, verify, lock and export employees' HR details** under *Roles & Permissions*. No role has these by default; the Super Admin always does.) HR people then get *People → Employee records*. A person's managers see only their blood group and emergency contacts. ID and bank numbers are masked until someone clicks *Show full numbers*, which is written to the audit log for HR; the audit log records which fields changed, never the values.
+
+**Team chat:** everyone except clients can chat, and Project Managers and above can create channels (*Roles & Permissions → Chat*). The Super Admin also has **chat moderator**: they can rename or archive any channel they can see and remove messages in it. Nobody can open direct messages or private channels they are not a member of, not even the Super Admin. Messages are stored in the database like the rest of Seyal (not encrypted, so they can be searched) and are kept until deleted; they are included in backups.
 
 **Weightage (1–5)** marks how big or important a task is. Project progress is weighted by it, and it feeds the performance score.
 

@@ -10,8 +10,28 @@ switch ($action) {
         }
         if (array_key_exists('tour_seen_at', user()) && user()['tour_seen_at'] === null) {
             update('users', ['tour_seen_at' => now()], ['id' => uid()]);
+            // The tour already showed what is new, so the announcement is not shown on top of it.
+            if (array_key_exists('news_seen', user())) {
+                update('users', ['news_seen' => WHATS_NEW], ['id' => uid()]);
+            }
         }
         json_out(['ok' => true]);
+
+    case 'news_done':
+        // The "What's new" window was closed (views/partials/whats_new.php): do not open it by itself again.
+        if (!is_post()) {
+            abort(405);
+        }
+        if (array_key_exists('news_seen', user())) {
+            update('users', ['news_seen' => WHATS_NEW], ['id' => uid()]);
+        }
+        if (input('go') === 'chat') {
+            redirect(url('chat'));
+        }
+        if (is_ajax()) {
+            json_out(['ok' => true]);
+        }
+        back();
 
     default:
         // The guide is written per language in views/help/<code>.php; English is used when there is no translation yet.

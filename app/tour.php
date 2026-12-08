@@ -28,6 +28,8 @@ function tour_steps(): array
          'body' => t('Everything assigned to you across projects. Add a task, change its status, or filter by project, status, priority and due date.')],
         ['target' => 'nav-projects', 'title' => t('Projects'),
          'body' => t('Each project\'s tasks as a list or a board. Open a task to add subtasks, comments and files.')],
+        ['target' => 'nav-chat', 'title' => t('Chat'),
+         'body' => t('Talk to your team in channels, in each project\'s chat, or one to one. The number shows new messages for you.')],
         ['target' => 'nav-team', 'title' => t('Team Day'),
          'body' => t('See who has started, closed or not started their day, with hours and AI time for each person.')],
         ['target' => 'nav-overview', 'title' => t('Project Pulse'),
@@ -45,6 +47,25 @@ function tour_steps(): array
         ['target' => null, 'title' => t('You\'re all set'),
          'body' => t('Start your day and log your first piece of work. Enjoy using Seyal!')],
     ];
+}
+
+/**
+ * "What's new" announcement shown once after an update (views/partials/whats_new.php).
+ * Change WHATS_NEW to a new key (and the partial's text) to announce the next feature.
+ */
+const WHATS_NEW = 'chat';
+
+/** Can the signed-in person see the current announcement at all (also from the ? menu)? */
+function whats_new_available(): bool
+{
+    return user() !== null && array_key_exists('news_seen', user()) && chat_can_use();
+}
+
+/** Open it by itself: not seen yet, and not while the first-login tour (which covers it) is about to run. */
+function whats_new_autoshow(): bool
+{
+    // Not on the chat page itself: they have found it already (it still opens on their next page).
+    return whats_new_available() && user()['news_seen'] !== WHATS_NEW && !tour_should_autostart() && ($_GET['p'] ?? '') !== 'chat';
 }
 
 /** Settings for tour.js: the steps, button labels, whether to start now, and where to report "seen". */

@@ -81,7 +81,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
 
 <h2 id="projects">Projects and tasks</h2>
 <ul>
-  <li><strong>Projects</strong> lists the projects you manage, belong to or have tasks in. Open one for its <strong>List</strong>, <strong>Board</strong> and <strong>History</strong>. The task list and board have the same multi-select filters as My Tasks, plus <em>Assignee</em> (including <em>Unassigned</em>).</li>
+  <li><strong>Projects</strong> lists the projects you manage, belong to or have tasks in. Open one for its <strong>List</strong>, <strong>Board</strong> and <strong>History</strong>. The task list and board have the same multi-select filters as My Tasks, plus <em>Assignee</em> (including <em>Unassigned</em>). The <strong>List</strong> opens without <em>Done</em> tasks; tick <em>Done</em> under <em>Status</em>, or click <em>Show them</em>, to see them.</li>
   <li><strong>Task details:</strong> assignee, status, priority, <strong>weightage</strong> (1 = very small … 5 = critical; it weights project progress and performance scores), estimated time, start and due dates.</li>
   <li><strong>Changing a due date</strong> on an existing task asks for a reason, which is saved in the history.</li>
   <li><strong>Subtasks:</strong> on a task, type a title in the quick-add row and click <em>Add</em>, or click <i class="bi bi-sliders"></i> <em>More options</em> to open the full form with what you typed already filled in.</li>

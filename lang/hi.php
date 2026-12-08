@@ -1133,4 +1133,7 @@ return [
     'Only what their role allows' => 'केवल उनकी भूमिका के अनुसार',
     'View HR records' => 'HR रिकॉर्ड देखें',
     'View and manage HR records' => 'HR रिकॉर्ड देखें और प्रबंधित करें',
+    ':n done tasks hidden.' => ':n पूर्ण कार्य छिपे हैं।',
+    'All tasks here are done.' => 'यहाँ के सभी कार्य पूरे हो गए हैं।',
+    'Show them' => 'दिखाएँ',
 ];

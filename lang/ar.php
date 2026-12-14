@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'داكن',
     'Light or dark' => 'فاتح أو داكن',
     'Glass and glow, in Seyal blue' => 'زجاج وتوهّج بلون سيال الأزرق',
+    'Glass' => 'زجاجي',
+    'Frosted layers over a soft colourful backdrop' => 'طبقات زجاج مصنفر فوق خلفية ملوّنة ناعمة',
 ];

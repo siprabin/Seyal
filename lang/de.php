@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'Dunkel',
     'Light or dark' => 'Hell oder dunkel',
     'Glass and glow, in Seyal blue' => 'Glas und Leuchten, in Seyal-Blau',
+    'Glass' => 'Glas',
+    'Frosted layers over a soft colourful backdrop' => 'Milchglas-Ebenen über einem sanften, farbigen Hintergrund',
 ];

@@ -60,17 +60,17 @@ function asset(string $path): string
 
 /* ---------- Look and feel ---------- */
 
-/** The three designs a person can choose from (Profile menu → Theme). Midnight is the default. */
-const UI_THEMES = ['midnight', 'studio', 'bold'];
+/** The designs a person can choose from (palette menu → Theme). Glass is the default. */
+const UI_THEMES = ['glass', 'midnight', 'studio', 'bold'];
 
 /** The current person's theme, from the cookie shell.js sets when they pick one. */
 function ui_theme(): string
 {
     $t = (string)($_COOKIE['seyal_theme'] ?? '');
-    return in_array($t, UI_THEMES, true) ? $t : 'midnight';
+    return in_array($t, UI_THEMES, true) ? $t : 'glass';
 }
 
-/** Light or dark, from the seyal_mode cookie. Until the person chooses, Midnight is dark and the others light. */
+/** Light or dark, from the seyal_mode cookie. Until the person chooses, Midnight is dark and the others (Glass, the default, included) light. */
 function ui_mode(): string
 {
     $m = (string)($_COOKIE['seyal_mode'] ?? '');
@@ -101,6 +101,7 @@ function mode_switch(): string
 function ui_theme_list(): array
 {
     return [
+        'glass'    => [t('Glass'), t('Frosted layers over a soft colourful backdrop')],
         'midnight' => [t('Midnight'), t('Glass and glow, in Seyal blue')],
         'studio'   => [t('Studio'), t('Warm paper and ink, like a magazine')],
         'bold'     => [t('Bold'), t('Bright colours and strong outlines')],

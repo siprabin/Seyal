@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'ഇരുണ്ട',
     'Light or dark' => 'ഇളം അല്ലെങ്കിൽ ഇരുണ്ട',
     'Glass and glow, in Seyal blue' => 'ഗ്ലാസും തിളക്കവും, സെയൽ നീലയിൽ',
+    'Glass' => 'ഗ്ലാസ്',
+    'Frosted layers over a soft colourful backdrop' => 'മൃദുവായ നിറമുള്ള പശ്ചാത്തലത്തിൽ മഞ്ഞുഗ്ലാസ് പാളികൾ',
 ];

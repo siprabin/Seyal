@@ -9,8 +9,8 @@ $aiChart = [
     'data' => [
         'labels' => array_column($weeks, 'label'),
         'datasets' => [
-            ['label' => t('AI time (hours)'), 'data' => array_map(fn($w) => round($w['ai_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#6f42c1'],
-            ['label' => t('Time saved (hours)'), 'data' => array_map(fn($w) => round($w['saved_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#20c997'],
+            ['label' => t('AI time (hours)'), 'data' => array_map(fn($w) => round($w['ai_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#7c5cff'],
+            ['label' => t('Time saved (hours)'), 'data' => array_map(fn($w) => round($w['saved_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#14b8a6'],
         ],
     ],
     'options' => ['scales' => ['y' => ['beginAtZero' => true]], 'plugins' => ['legend' => ['position' => 'bottom']]],
@@ -19,7 +19,7 @@ $toolChart = [
     'type' => 'doughnut',
     'data' => [
         'labels' => array_column($tools, 'name'),
-        'datasets' => [['data' => array_map('intval', array_column($tools, 'uses')), 'backgroundColor' => ['#0d6efd', '#6f42c1', '#d63384', '#fd7e14', '#20c997', '#0dcaf0', '#ffc107', '#6c757d']]],
+        'datasets' => [['data' => array_map('intval', array_column($tools, 'uses')), 'backgroundColor' => ['#2f5fe3', '#7c5cff', '#e0569b', '#f97316', '#14b8a6', '#0ea5c6', '#e8a317', '#98a2b3']]],
     ],
     'options' => ['plugins' => ['legend' => ['position' => 'bottom']], 'cutout' => '60%'],
 ];

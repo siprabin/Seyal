@@ -3,7 +3,7 @@
 $u = user();
 $company = setting('company_name', APP_NAME);
 ?><!doctype html>
-<html lang="<?= e(current_lang()) ?>" dir="<?= text_dir() ?>">
+<html lang="<?= e(current_lang()) ?>" dir="<?= text_dir() ?>" <?= theme_attrs() ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,7 @@ $company = setting('company_name', APP_NAME);
 <link rel="stylesheet" href="<?= asset(is_rtl() ? 'vendor/bootstrap/bootstrap.rtl.min.css' : 'vendor/bootstrap/bootstrap.min.css') ?>">
 <link rel="stylesheet" href="<?= asset('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+<link rel="stylesheet" href="<?= asset('css/themes.css') ?>">
 <?= head_icons() ?>
 </head>
 <body class="portal-body">

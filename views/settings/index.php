@@ -4,6 +4,7 @@ $tabLabels = [
     'email'   => [t('Email'), 'bi-envelope'],
     'daily'   => [t('Daily work'), 'bi-calendar-check'],
     'teams'   => [t('Microsoft Teams'), 'bi-microsoft-teams'],
+    'ai'      => [t('Ask AI'), 'bi-stars'],
     'performance' => [t('Performance'), 'bi-graph-up'],
     'files'   => [t('File uploads'), 'bi-paperclip'],
     'backup'  => [t('Backup'), 'bi-database-down'],
@@ -282,6 +283,97 @@ $tabLabels = [
     </div>
   </div>
 </div>
+
+<?php elseif ($tab === 'ai'):
+    $aiCfg = ai_config();
+    $aiProviders = ai_providers();
+?>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" action="<?= e(url('settings', ['a' => 'ai'])) ?>" class="card mb-3" autocomplete="off">
+      <?= csrf_field() ?>
+      <div class="card-header"><?= e(t('Ask AI')) ?>
+        <?php if ($aiCfg['enabled'] && ai_configured()): ?><span class="badge bg-success ms-2"><?= e(t('On')) ?></span>
+        <?php elseif (!ai_configured()): ?><span class="badge bg-warning text-dark ms-2"><?= e(t('Not set up')) ?></span>
+        <?php else: ?><span class="badge bg-secondary ms-2"><?= e(t('Off')) ?></span><?php endif; ?></div>
+      <div class="card-body">
+        <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="ai_enabled" name="ai_enabled" value="1"<?= checked($aiCfg['enabled']) ?>>
+          <label class="form-check-label" for="ai_enabled"><?= e(t('Turn on Ask AI for people who have the "Ask AI" permission')) ?></label></div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="ai_provider"><?= e(t('AI provider')) ?></label>
+            <select class="form-select" id="ai_provider" name="ai_provider">
+              <?php foreach ($aiProviders as $k => $pv): ?><option value="<?= e($k) ?>"<?= selected($aiCfg['provider'], $k) ?>><?= e(t($pv['label'])) ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="ai_model"><?= e(t('Model')) ?></label>
+            <input class="form-control" id="ai_model" name="ai_model" value="<?= e($aiCfg['model']) ?>" list="ai_models" maxlength="80" required>
+            <datalist id="ai_models"><?php foreach ($aiProviders as $pv): foreach ($pv['models'] as $m): ?><option value="<?= e($m) ?>"><?php endforeach; endforeach; ?></datalist>
+            <div class="form-text"><?= e(t('The model name exactly as your provider lists it.')) ?></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="ai_api_key"><?= e(t('API key')) ?></label>
+            <input type="password" class="form-control" id="ai_api_key" name="ai_api_key" placeholder="<?= $aiCfg['key'] !== '' ? e(t('Saved — leave blank to keep')) : '' ?>">
+            <?php if ($aiCfg['key'] !== ''): ?>
+              <div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="clear_key" name="clear_key" value="1"><label class="form-check-label small" for="clear_key"><?= e(t('Remove saved key')) ?></label></div>
+            <?php endif; ?>
+            <div class="form-text"><?= e(t('Stored encrypted. Changing the provider removes the saved key.')) ?>
+              <span data-ai-local<?= $aiCfg['provider'] === 'local' ? '' : ' hidden' ?>><?= e(t('A local model needs no key: leave it blank.')) ?></span></div>
+          </div>
+          <div class="col-md-8" data-ai-local<?= $aiCfg['provider'] === 'local' ? '' : ' hidden' ?>>
+            <label class="form-label" for="ai_base_url"><?= e(t('Server address')) ?></label>
+            <input type="url" class="form-control" id="ai_base_url" name="ai_base_url" value="<?= e($aiCfg['base_url'] !== '' ? $aiCfg['base_url'] : AI_LOCAL_URL) ?>" placeholder="<?= e(AI_LOCAL_URL) ?>">
+            <div class="form-text"><?= e(t('For Ollama on the same computer as Seyal, keep :url', ['url' => AI_LOCAL_URL])) ?></div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="ai_daily_limit"><?= e(t('Questions per person per day')) ?></label>
+            <input type="number" min="0" max="1000" class="form-control" id="ai_daily_limit" name="ai_daily_limit" value="<?= (int)$aiCfg['limit'] ?>">
+            <div class="form-text"><?= e(t('0 = no limit.')) ?></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-white"><button class="btn btn-primary"><?= e(t('Save')) ?></button></div>
+    </form>
+    <form method="post" action="<?= e(url('settings', ['a' => 'ai_test'])) ?>">
+      <?= csrf_field() ?><button class="btn btn-outline-primary"<?= ai_configured() ? '' : ' disabled' ?>><i class="bi bi-plug"></i> <?= e(t('Test connection')) ?></button>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-shield-check"></i> <?= e(t('What the AI can see')) ?></div>
+      <div class="card-body small">
+        <ul class="ps-3 mb-2">
+          <li><?= e(t('Only what the person asking can already see in Seyal: their projects, tasks and team.')) ?></li>
+          <li><?= e(t('Projects, tasks, daily work, attendance, performance and AI-tool use. Never employee HR records or chat messages.')) ?></li>
+          <li><?= e(t('The AI reads the data through fixed lookups. It cannot change anything.')) ?></li>
+        </ul>
+        <p class="text-muted mb-0"><?= e(t('Names, project and task titles and numbers in each answer are sent to the AI provider you choose. Check that this is allowed by your company\'s data policy.')) ?></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bar-chart"></i> <?= e(t('Last 30 days')) ?></div>
+      <div class="card-body small">
+        <p class="mb-2"><?= e(t(':n questions from :people people, :failed failed.', ['n' => (int)$aiUsage['n'], 'people' => (int)$aiUsage['people'], 'failed' => (int)$aiUsage['failed']])) ?>
+          <span class="text-muted"><?= e(t('Tokens: :in in, :out out.', ['in' => number_format((int)$aiUsage['tin']), 'out' => number_format((int)$aiUsage['tout'])])) ?></span></p>
+        <?php if ($aiRecent): ?>
+          <ul class="list-unstyled mb-0">
+            <?php foreach ($aiRecent as $q): ?>
+              <li class="border-top py-1"><span class="text-muted"><?= e(fmt_datetime($q['created_at'])) ?> · <?= e((string)$q['user_name']) ?></span><br>
+                <?= e($q['question']) ?><?php if ($q['error']): ?> <span class="text-danger" title="<?= e($q['error']) ?>"><i class="bi bi-exclamation-triangle"></i></span><?php endif; ?></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById('ai_provider').addEventListener('change', function () {
+  var local = this.value === 'local';
+  document.querySelectorAll('[data-ai-local]').forEach(function (el) { el.hidden = !local; });
+});
+</script>
 
 <?php elseif ($tab === 'performance'): ?>
 <form method="post" action="<?= e(url('settings', ['a' => 'performance'])) ?>" class="card" style="max-width:760px">

@@ -317,3 +317,16 @@ details > summary.btn::-webkit-details-marker { display: none; }
 }
 .whats-new-list li { display: flex; gap: .7rem; margin-bottom: .7rem; }
 .whats-new-list li > i { font-size: 1.15rem; line-height: 1.4; }
+
+/* ---------- Ask AI panel ---------- */
+.ask-panel { --bs-offcanvas-width: 460px; }
+.ask-thread { background: #f8f9fb; }
+.ask-msg { max-width: 92%; margin-bottom: .75rem; padding: .6rem .8rem; border-radius: .75rem; font-size: .925rem; overflow-wrap: anywhere; }
+.ask-msg.ask-q { margin-inline-start: auto; background: var(--bs-primary); color: #fff; white-space: pre-wrap; border-end-end-radius: .2rem; }
+.ask-msg.ask-a { background: #fff; border: 1px solid #e3e6ea; border-end-start-radius: .2rem; }
+.ask-msg.ask-a p:last-child, .ask-msg.ask-a ul:last-child, .ask-msg.ask-a ol:last-child { margin-bottom: 0; }
+.ask-msg.ask-a ul, .ask-msg.ask-a ol { padding-inline-start: 1.2rem; }
+.ask-msg.ask-wait { color: var(--bs-secondary-color); }
+.ask-msg.ask-error { border-color: var(--bs-danger-border-subtle); color: var(--bs-danger-text-emphasis); background: var(--bs-danger-bg-subtle); }
+.ai-table { font-size: .85rem; margin-bottom: .5rem; }
+.ai-table th { white-space: nowrap; }

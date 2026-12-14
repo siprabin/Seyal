@@ -12,6 +12,7 @@ $sections = [
     'mytasks'   => 'My Tasks',
     'projects'  => 'Projects and tasks',
     'chat'      => 'Team chat',
+    'ask-ai'    => 'Ask AI',
     'managers'  => 'For managers',
     'perf'      => 'Performance and appraisals',
     'hr'        => 'Your employee details (HR)',
@@ -102,6 +103,17 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
 </ul>
 <p><strong>Who controls channels:</strong> whoever created a channel can rename it, remove people from a private channel or archive it (an archived channel stays readable). People with the <em>chat moderator</em> permission (the Super Admin by default) can do this for any channel they can see and remove messages in it. Who may chat and create channels is set under <strong>Roles &amp; Permissions</strong>.</p>
 
+<h2 id="ask-ai">Ask AI <?= $who('Managers') ?></h2>
+<p>Click <strong><i class="bi bi-stars"></i> Ask AI</strong> at the top of any page and type a question in your own words. The answer appears in the panel, with links to the projects, tasks and people it mentions.</p>
+<ul>
+  <li><strong>Good questions:</strong> "Which projects are off track or at risk?", "What is overdue for Priya?", "Who has not started their day today?", "Who was on leave last week?", "Hours logged on the website project this month", "How much time did AI save each department this quarter?".</li>
+  <li><strong>Follow-ups</strong> work: after an answer, ask "only the urgent ones" or "and last month?". Click <i class="bi bi-plus-square"></i> to start a new conversation, and <i class="bi bi-clock-history"></i> to see your recent questions.</li>
+  <li><strong>Only what you can see:</strong> the AI looks things up as you, so it uses the same projects, tasks and team you can already see. It never reads HR records or chat messages, and it cannot change anything.</li>
+  <li><strong>What it does not know:</strong> Seyal has no leave requests, so it only knows days already marked as leave, not planned leave.</li>
+  <li><strong>Check important numbers:</strong> AI can make mistakes. Open the linked page before acting on a figure that matters.</li>
+</ul>
+<p>Ask AI appears once an administrator has set it up (Settings → Ask AI). Who may use it is set under <strong>Roles &amp; Permissions</strong> (managers and above by default), and there may be a daily limit on questions.</p>
+
 <h2 id="managers">For managers <?= $who('Managers') ?></h2>
 <h3>Team Day</h3>
 <p>Who has started, closed, not started, is on leave or started late — with hours, AI time and blockers for each person. A <i class="bi bi-geo-alt-fill"></i> pin next to a time shows where the day was started or closed (when location is switched on); click it to open the map. Click a name to see that person's day. From there you can <strong>Reopen</strong> a closed day (with a reason) or use <strong>Mark leave</strong>.</p>
@@ -152,6 +164,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
     <ul>
       <li><em>General</em> — company name, time zone, date format, default language for new users.</li>
       <li><em>Email</em> and <em>Microsoft Teams</em> — where Close Day summaries and digests go (each has a test button).</li>
+      <li><em>Ask AI</em> — turn it on, choose the AI provider (Claude, ChatGPT, Gemini, or a local model run with Ollama), paste its API key (a local model needs none) and model name, and set a daily limit per person. <strong>Test connection</strong> checks the key. The tab also shows the last 30 days' questions and token use. Names, titles and numbers in each answer are sent to the provider you choose.</li>
       <li><em>Daily work</em> — who logs their day, working days, holidays, reminder times, and <strong>Location at Start Day and Close Day</strong> (Off / Ask / Required; needs HTTPS).</li>
       <li><em>Performance</em>, <em>File uploads</em>, <em>Backup</em> (back up now, nightly backups), <em>Demo data</em>, <em>System</em> (version, scheduler, <strong>Run database updates</strong> after an upgrade).</li>
     </ul></li>

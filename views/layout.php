@@ -7,6 +7,7 @@ $updatePending = !empty($GLOBALS['APP_UPDATE_PENDING']);
 $myDay = (!$updatePending && daylog_enabled_for($u)) ? get_work_day((int)$u['id'], today()) : null;
 $hasTeam = !$updatePending && team_member_ids();
 $whatsNew = !$updatePending && whats_new_available();
+$askAi = !$updatePending && ai_can_use();
 $nav = [
     ['dashboard', 'bi-speedometer2', t('Dashboard'), true],
     ['overview', 'bi-activity', t('Project Pulse'), !$updatePending && ($hasTeam || can('projects.view_all') || can('reports.view'))],
@@ -102,6 +103,9 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
             <a href="<?= e(url('myday')) ?>" class="btn btn-outline-success btn-sm text-nowrap" data-tour="day"><i class="bi bi-check-circle"></i><span class="d-none d-sm-inline"> <?= e(t('Day closed')) ?></span></a>
           <?php endif; ?>
         <?php endif; ?>
+        <?php if ($askAi): ?>
+          <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#askPanel" aria-controls="askPanel" data-tour="ask" title="<?= e(t('Ask AI')) ?>"><i class="bi bi-stars"></i><span class="d-none d-md-inline"> <?= e(t('Ask AI')) ?></span></button>
+        <?php endif; ?>
         <div class="dropdown" data-tour="help">
           <button class="btn btn-link text-body px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e(t('Help')) ?>" title="<?= e(t('Help')) ?>"><i class="bi bi-question-circle fs-5"></i></button>
           <ul class="dropdown-menu dropdown-menu-end">
@@ -158,6 +162,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
 ], JSON_UNESCAPED_UNICODE) ?><?= $chatOn ? ', chatBadgeUrl: ' . json_encode(url('chat', ['a' => 'badge'])) . ', chatBadgeMs: ' . CHAT_BADGE_MS : '' ?>};</script>
 <script src="<?= asset('js/app.js') ?>"></script>
 <?php if ($whatsNew) require APP_ROOT . '/views/partials/whats_new.php'; ?>
+<?php if ($askAi): require APP_ROOT . '/views/partials/ask_panel.php'; ?><script src="<?= asset('js/ask.js') ?>"></script><?php endif; ?>
 <?php if (!$updatePending): ?>
 <script>window.SEYAL_TOUR = <?= json_encode(tour_config(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <script src="<?= asset('js/tour.js') ?>"></script>

@@ -30,6 +30,8 @@ function tour_steps(): array
          'body' => t('Each project\'s tasks as a list or a board. Open a task to add subtasks, comments and files.')],
         ['target' => 'nav-chat', 'title' => t('Chat'),
          'body' => t('Talk to your team in channels, in each project\'s chat, or one to one. The number shows new messages for you.')],
+        ['target' => 'ask', 'title' => t('Ask AI'),
+         'body' => t('Type a question such as "Which projects are at risk?" and get an answer from the data you can see, with links to the details.')],
         ['target' => 'nav-team', 'title' => t('Team Day'),
          'body' => t('See who has started, closed or not started their day, with hours and AI time for each person.')],
         ['target' => 'nav-overview', 'title' => t('Project Pulse'),
@@ -51,21 +53,31 @@ function tour_steps(): array
 
 /**
  * "What's new" announcement shown once after an update (views/partials/whats_new.php).
- * Change WHATS_NEW to a new key (and the partial's text) to announce the next feature.
+ * The key is what each person last closed (users.news_seen). People who can use Ask AI see the
+ * Ask AI announcement; everyone else still sees the team chat one until they close it.
+ * To announce the next feature, add a key here and its text in the partial.
  */
-const WHATS_NEW = 'chat';
+function whats_new_key(): ?string
+{
+    if (ai_can_use()) {
+        return 'ask_ai';
+    }
+    return chat_can_use() ? 'chat' : null;
+}
 
-/** Can the signed-in person see the current announcement at all (also from the ? menu)? */
+/** Can the signed-in person see an announcement at all (also from the ? menu)? */
 function whats_new_available(): bool
 {
-    return user() !== null && array_key_exists('news_seen', user()) && chat_can_use();
+    return user() !== null && array_key_exists('news_seen', user()) && whats_new_key() !== null;
 }
 
 /** Open it by itself: not seen yet, and not while the first-login tour (which covers it) is about to run. */
 function whats_new_autoshow(): bool
 {
-    // Not on the chat page itself: they have found it already (it still opens on their next page).
-    return whats_new_available() && user()['news_seen'] !== WHATS_NEW && !tour_should_autostart() && ($_GET['p'] ?? '') !== 'chat';
+    // Not on the announced page itself: they have found it already (it still opens on their next page).
+    $key = whats_new_key();
+    return whats_new_available() && user()['news_seen'] !== $key && !tour_should_autostart()
+        && !($key === 'chat' && ($_GET['p'] ?? '') === 'chat');
 }
 
 /** Settings for tour.js: the steps, button labels, whether to start now, and where to report "seen". */

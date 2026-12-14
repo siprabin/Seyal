@@ -6,7 +6,7 @@ require_perm('settings.manage');
 require_once APP_ROOT . '/app/demo.php';
 
 $tab = (string)input('tab', 'general');
-$tabs = ['general', 'email', 'daily', 'teams', 'performance', 'files', 'backup', 'demo', 'system'];
+$tabs = ['general', 'email', 'daily', 'teams', 'ai', 'performance', 'files', 'backup', 'demo', 'system'];
 if (setting('cron_key', '') === '' && empty($GLOBALS['APP_UPDATE_PENDING'])) {
     set_setting('cron_key', bin2hex(random_bytes(16)));
 }
@@ -141,6 +141,53 @@ if (is_post()) {
             $err ? flash('danger', $err) : flash('success', t('Test message posted. Check your Teams channel.'));
             redirect(url('settings', ['tab' => 'teams']));
 
+        case 'ai':
+            $provider = isset(ai_providers()[input('ai_provider')]) ? (string)input('ai_provider') : 'claude';
+            $vals = [
+                'ai_enabled'     => input('ai_enabled') ? '1' : '0',
+                'ai_provider'    => $provider,
+                'ai_model'       => mb_substr(preg_replace('/[^A-Za-z0-9._:\/-]/', '', (string)input('ai_model', '')), 0, 80),
+                'ai_daily_limit' => (string)max(0, min(1000, (int)input('ai_daily_limit', 50))),
+                'ai_base_url'    => '',
+            ];
+            $baseUrl = trim((string)input('ai_base_url', ''));
+            if ($provider === 'local') {
+                if ($baseUrl !== '' && !preg_match('#^https?://\S+$#', $baseUrl)) {
+                    flash('danger', t('The server address must start with https:// or http://'));
+                    redirect(url('settings', ['tab' => 'ai']));
+                }
+                $vals['ai_base_url'] = $baseUrl !== '' ? rtrim($baseUrl, '/') : AI_LOCAL_URL;
+            }
+            if ($vals['ai_model'] === '') {
+                $vals['ai_model'] = ai_providers()[$provider]['model'];
+            }
+            $key = trim((string)($_POST['ai_api_key'] ?? ''));
+            if ($key !== '') {
+                $vals['ai_api_key'] = encrypt_secret($key);
+            } elseif (input('clear_key') || $provider !== (string)setting('ai_provider', 'claude')) {
+                $vals['ai_api_key'] = ''; // a key belongs to one provider
+            }
+            save_settings($vals, ['ai_api_key']);
+            if ($vals['ai_enabled'] === '1' && !ai_configured()) {
+                flash('warning', t('Saved, but Ask AI stays off until an API key and a model are set.'));
+            } else {
+                flash('success', t('Ask AI settings saved. Use Test connection to check them.'));
+            }
+            redirect(url('settings', ['tab' => 'ai']));
+
+        case 'ai_test':
+            if (!ai_configured()) {
+                flash('danger', t('Enter an API key and a model first.'));
+                redirect(url('settings', ['tab' => 'ai']));
+            }
+            session_write_close();
+            @set_time_limit(AI_TIMEOUT * AI_MAX_ROUNDS + 30);
+            $res = ai_answer('Connection test: reply with the single word OK.', [], ai_config());
+            session_start();
+            $res['ok'] ? flash('success', t('Connection works. The AI replied: :reply', ['reply' => mb_strimwidth($res['answer'], 0, 80, '…')]))
+                       : flash('danger', t('Connection failed: :error', ['error' => (string)$res['error']]));
+            redirect(url('settings', ['tab' => 'ai']));
+
         case 'performance':
             save_settings([
                 'late_factor'    => (string)max(0, min(1, round((float)input('late_factor', 0.7), 2))),
@@ -244,6 +291,13 @@ if (is_post()) {
 $data = ['pageTitle' => t('Settings'), 'tab' => $tab];
 if ($tab === 'backup') {
     $data['backups'] = list_backups();
+}
+if ($tab === 'ai') {
+    $data['aiUsage'] = row('SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS people, COALESCE(SUM(input_tokens), 0) AS tin,
+                                   COALESCE(SUM(output_tokens), 0) AS tout, SUM(error IS NOT NULL) AS failed
+                            FROM ai_queries WHERE created_at >= ?', [date('Y-m-d', strtotime('-30 days'))]);
+    $data['aiRecent'] = rows('SELECT q.question, q.error, q.created_at, q.ms, u.name AS user_name
+                              FROM ai_queries q LEFT JOIN users u ON u.id = q.user_id ORDER BY q.id DESC LIMIT 15');
 }
 if ($tab === 'demo') {
     $data['demoLoaded'] = demo_loaded();

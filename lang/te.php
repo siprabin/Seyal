@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'ముదురు',
     'Light or dark' => 'లేత లేదా ముదురు',
     'Glass and glow, in Seyal blue' => 'గాజు మరియు మెరుపు, సెయల్ నీలంలో',
+    'Glass' => 'గ్లాస్',
+    'Frosted layers over a soft colourful backdrop' => 'మృదువైన రంగుల నేపథ్యంపై మంచు గాజు పొరలు',
 ];

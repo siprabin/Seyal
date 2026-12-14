@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'Oscuro',
     'Light or dark' => 'Claro u oscuro',
     'Glass and glow, in Seyal blue' => 'Cristal y brillo, en el azul de Seyal',
+    'Glass' => 'Cristal',
+    'Frosted layers over a soft colourful backdrop' => 'Capas de cristal esmerilado sobre un fondo de color suave',
 ];

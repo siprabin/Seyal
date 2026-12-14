@@ -33,7 +33,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>My Profile</strong> (click your picture, top right): phone number, language and password.</li>
   <li><strong>Side menu:</strong> click <i class="bi bi-layout-sidebar"></i> to shrink it to icons; point at an icon to see its name.</li>
   <li><strong>Search or jump to a page:</strong> press <kbd>Ctrl</kbd> + <kbd>K</kbd> (<kbd>⌘</kbd> + <kbd>K</kbd> on a Mac), or click <em>Search</em> at the top of the side menu. Type part of a page name, or a word to search projects, your tasks or people, then press <kbd>Enter</kbd>.</li>
-  <li><strong>Theme:</strong> click <i class="bi bi-palette2"></i> in the top bar (on a phone: your picture) and pick <em>Midnight</em> (the default, in Seyal blue), <em>Studio</em> (warm paper and ink) or <em>Bold</em> (bright colours), then <em>Light</em> or <em>Dark</em> underneath. Your choice is remembered on this browser.</li>
+  <li><strong>Theme:</strong> click <i class="bi bi-palette2"></i> in the top bar (on a phone: your picture) and pick <em>Glass</em> (the default, frosted see-through layers), <em>Midnight</em> (dark glow in Seyal blue), <em>Studio</em> (warm paper and ink) or <em>Bold</em> (bright colours), then <em>Light</em> or <em>Dark</em> underneath. Your choice is remembered on this browser.</li>
 </ul>
 
 <h2 id="day">Your day: Start, log work, Close</h2>

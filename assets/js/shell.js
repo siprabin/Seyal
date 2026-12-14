@@ -1,6 +1,6 @@
 /* App shell: light/dark theme switch and the Ctrl/⌘ K "search or jump to" palette. */
 
-/* Theme picker: Midnight (default), Studio or Bold, each in Light or Dark. Both choices are kept in
+/* Theme picker: Glass (default), Midnight, Studio or Bold, each in Light or Dark. Both choices are kept in
    cookies so the server draws the next page in the right theme, with no flash. */
 (function () {
   'use strict';
@@ -20,7 +20,7 @@
   };
 
   window.seyalSetTheme = function (theme) {
-    if (['midnight', 'studio', 'bold'].indexOf(theme) < 0) return;
+    if (['midnight', 'studio', 'bold', 'glass'].indexOf(theme) < 0) return;
     root.setAttribute('data-theme', theme);
     keep('seyal_theme', theme);
     mark('data-set-theme', theme);

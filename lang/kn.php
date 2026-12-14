@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'ಗಾಢ',
     'Light or dark' => 'ತಿಳಿ ಅಥವಾ ಗಾಢ',
     'Glass and glow, in Seyal blue' => 'ಗಾಜು ಮತ್ತು ಹೊಳಪು, ಸೆಯಲ್ ನೀಲಿಯಲ್ಲಿ',
+    'Glass' => 'ಗ್ಲಾಸ್',
+    'Frosted layers over a soft colourful backdrop' => 'ಮೃದುವಾದ ಬಣ್ಣದ ಹಿನ್ನೆಲೆಯ ಮೇಲೆ ಮಂಜುಗಾಜಿನ ಪದರಗಳು',
 ];

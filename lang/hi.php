@@ -1271,4 +1271,6 @@ return [
     'Dark' => 'गहरा',
     'Light or dark' => 'हल्का या गहरा',
     'Glass and glow, in Seyal blue' => 'काँच और चमक, सेयल नीले रंग में',
+    'Glass' => 'ग्लास',
+    'Frosted layers over a soft colourful backdrop' => 'रंगीन पृष्ठभूमि पर धुंधले काँच की परतें',
 ];

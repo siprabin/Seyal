@@ -79,7 +79,8 @@ function rag_badge(string $rag, ?string $reason = null): string
         'done'  => ['✅', t('Complete'), 'success'],
     ];
     [$dot, $label, $c] = $map[$rag] ?? $map['grey'];
-    return '<span class="rag rag-' . e($rag) . '" title="' . e($reason ?? $label) . '"><span aria-hidden="true">' . $dot . '</span> ' . e($label) . '</span>';
+    // The coloured dot comes from CSS (.rag::before), so it looks the same on every computer.
+    return '<span class="rag rag-' . e($rag) . '" title="' . e($reason ?? $label) . '">' . e($label) . '</span>';
 }
 
 /**

@@ -4,8 +4,8 @@ $hoursChart = [
     'data' => [
         'labels' => array_column($weeks, 'label'),
         'datasets' => [
-            ['label' => t('Hours'), 'data' => array_map(fn($w) => round($w['hours'], 1), $weeks), 'backgroundColor' => '#0d6efd'],
-            ['label' => t('AI time (hours)'), 'data' => array_map(fn($w) => round($w['ai_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#6f42c1'],
+            ['label' => t('Hours'), 'data' => array_map(fn($w) => round($w['hours'], 1), $weeks), 'backgroundColor' => '#2f5fe3'],
+            ['label' => t('AI time (hours)'), 'data' => array_map(fn($w) => round($w['ai_minutes'] / 60, 1), $weeks), 'backgroundColor' => '#7c5cff'],
         ],
     ],
     'options' => ['scales' => ['y' => ['beginAtZero' => true]], 'plugins' => ['legend' => ['position' => 'bottom']]],

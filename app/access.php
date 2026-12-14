@@ -101,9 +101,8 @@ function badge(array $list, ?string $key): string
     if (!$key || !isset($list[$key])) {
         return '';
     }
-    $c = $list[$key]['color'];
-    $text = in_array($c, ['warning', 'info', 'light'], true) ? ' text-dark' : '';
-    return '<span class="badge bg-' . $c . $text . '">' . e($list[$key]['label']) . '</span>';
+    // Soft label with a colour dot; app.css turns every .badge.bg-* into the soft style.
+    return '<span class="badge badge-dot bg-' . e($list[$key]['color']) . '">' . e($list[$key]['label']) . '</span>';
 }
 
 function weight_stars(int $w): string

@@ -49,15 +49,15 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
     foreach ($visible as $item) {
         [$p, $icon, $label] = $item;
         $active = $current === $p ? ' active' : '';
-        $badgeHtml = !empty($item[4]) ? '<span class="badge rounded-pill bg-danger ms-auto">' . (int)$item[4] . '</span>' : '';
+        $badgeHtml = !empty($item[4]) ? '<span class="badge rounded-pill bg-danger nav-count ms-auto">' . (int)$item[4] . '</span>' : '';
         if (!empty($item[5])) { // live badge, kept up to date by app.js
-            $badgeHtml = '<span class="badge rounded-pill bg-danger ms-auto' . (empty($item[4]) ? ' d-none' : '') . '" data-badge="' . e($item[5]) . '">' . (int)($item[4] ?? 0) . '</span>';
+            $badgeHtml = '<span class="badge rounded-pill bg-danger nav-count ms-auto' . (empty($item[4]) ? ' d-none' : '') . '" data-badge="' . e($item[5]) . '">' . (int)($item[4] ?? 0) . '</span>';
         }
         echo '<a class="nav-link' . $active . '" href="' . e(url($p)) . '" data-tour="nav-' . e($p) . '"><i class="bi ' . $icon . '"></i><span>' . e($label) . '</span>' . $badgeHtml . '</a>';
     }
 };
 ?><!doctype html>
-<html lang="<?= e(current_lang()) ?>" dir="<?= text_dir() ?>">
+<html lang="<?= e(current_lang()) ?>" dir="<?= text_dir() ?>" <?= theme_attrs() ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,6 +66,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
 <link rel="stylesheet" href="<?= asset(is_rtl() ? 'vendor/bootstrap/bootstrap.rtl.min.css' : 'vendor/bootstrap/bootstrap.min.css') ?>">
 <link rel="stylesheet" href="<?= asset('vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+<link rel="stylesheet" href="<?= asset('css/themes.css') ?>">
 <?= head_icons() ?>
 <script>try { if (localStorage.getItem('seyal.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}</script>
 </head>
@@ -77,6 +78,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
       <span class="brand-name text-truncate"><?= e($company) ?></span>
       <button type="button" class="btn-close btn-close-white d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="<?= e(t('Close')) ?>"></button>
     </div>
+    <button type="button" class="sidebar-search" data-cmdk-open title="<?= e(t('Search or jump to…')) ?>"><i class="bi bi-search"></i><span><?= e(t('Search')) ?></span><kbd class="ltr">Ctrl K</kbd></button>
     <nav class="sidebar-nav">
       <?php $navBlock($nav); ?>
       <?php $navBlock($perfNav, t('Performance')); ?>
@@ -87,23 +89,38 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
 
   <div class="main">
     <header class="topbar">
-      <button class="btn btn-link text-body d-lg-none px-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="<?= e(t('Menu')) ?>"><i class="bi bi-list fs-4"></i></button>
-      <button class="btn btn-link text-body d-none d-lg-inline-flex px-1 sidebar-toggle" type="button" data-sidebar-toggle data-tour="menu-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="<?= e(t('Menu')) ?>" title="<?= e(t('Menu')) ?>"><i class="bi bi-list fs-4"></i></button>
+      <button class="icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="<?= e(t('Menu')) ?>"><i class="bi bi-list"></i></button>
+      <button class="icon-btn d-none d-lg-inline-flex sidebar-toggle" type="button" data-sidebar-toggle data-tour="menu-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="<?= e(t('Menu')) ?>" title="<?= e(t('Menu')) ?>"><i class="bi bi-layout-sidebar"></i></button>
       <div class="topbar-title text-truncate"><?= e($pageTitle) ?></div>
-      <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
         <?php if (!$updatePending && daylog_enabled_for($u)): ?>
           <?php if (!$myDay || in_array($myDay['status'], ['missed'], true)): ?>
             <form method="post" action="<?= e(url('myday', ['a' => 'start'])) ?>" class="m-0" data-tour="day"<?= location_form_attr() ?>>
-              <?= csrf_field() ?><button class="btn btn-success btn-sm text-nowrap"><i class="bi bi-play-circle"></i><span class="d-none d-sm-inline"> <?= e(t('Start Day')) ?></span></button>
+              <?= csrf_field() ?><button class="btn btn-success btn-sm text-nowrap day-pill"><i class="bi bi-play-fill"></i><span class="d-none d-sm-inline"><?= e(t('Start Day')) ?></span></button>
             </form>
           <?php elseif ($myDay['status'] === 'open'): ?>
-            <a href="<?= e(url('myday')) ?>" class="btn btn-outline-primary btn-sm text-nowrap day-pill" data-tour="day"><span class="pulse-dot"></span><span class="d-none d-sm-inline"> <?= e(t('Working since :time', ['time' => fmt_time($myDay['started_at'])])) ?></span></a>
+            <a href="<?= e(url('myday')) ?>" class="btn btn-outline-success btn-sm text-nowrap day-pill" data-tour="day"><span class="pulse-dot"></span><span class="d-none d-sm-inline"><?= e(t('Working since :time', ['time' => fmt_time($myDay['started_at'])])) ?></span></a>
           <?php elseif ($myDay['status'] !== 'leave'): ?>
-            <a href="<?= e(url('myday')) ?>" class="btn btn-outline-success btn-sm text-nowrap" data-tour="day"><i class="bi bi-check-circle"></i><span class="d-none d-sm-inline"> <?= e(t('Day closed')) ?></span></a>
+            <a href="<?= e(url('myday')) ?>" class="btn btn-outline-secondary btn-sm text-nowrap day-pill" data-tour="day"><i class="bi bi-check-circle-fill text-success"></i><span class="d-none d-sm-inline"><?= e(t('Day closed')) ?></span></a>
           <?php endif; ?>
         <?php endif; ?>
+        <span class="topbar-sep d-none d-sm-block"></span>
+        <div class="dropdown d-none d-sm-block">
+          <button type="button" class="icon-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="<?= e(t('Theme')) ?>" aria-label="<?= e(t('Theme')) ?>"><i class="bi bi-palette2"></i></button>
+          <div class="dropdown-menu dropdown-menu-end theme-menu">
+            <h6 class="dropdown-header"><?= e(t('Theme')) ?></h6>
+            <?php foreach (ui_theme_list() as $key => [$tName, $tDesc]): ?>
+              <button type="button" class="dropdown-item theme-option<?= ui_theme() === $key ? ' active' : '' ?>" data-set-theme="<?= $key ?>" aria-pressed="<?= ui_theme() === $key ? 'true' : 'false' ?>">
+                <span class="theme-swatch swatch-<?= $key ?>" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="min-w-0"><b><?= e($tName) ?></b><small><?= e($tDesc) ?></small></span>
+                <i class="bi bi-check2 theme-check"></i>
+              </button>
+            <?php endforeach; ?>
+            <?= mode_switch() ?>
+          </div>
+        </div>
         <div class="dropdown" data-tour="help">
-          <button class="btn btn-link text-body px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e(t('Help')) ?>" title="<?= e(t('Help')) ?>"><i class="bi bi-question-circle fs-5"></i></button>
+          <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e(t('Help')) ?>" title="<?= e(t('Help')) ?>"><i class="bi bi-question-circle"></i></button>
           <ul class="dropdown-menu dropdown-menu-end">
             <?php if (!$updatePending): ?><li><button type="button" class="dropdown-item" data-tour-start><i class="bi bi-signpost-split me-2"></i><?= e(t('Take the tour')) ?></button></li><?php endif; ?>
             <?php if ($whatsNew): ?><li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#whatsNew"><i class="bi bi-stars me-2"></i><?= e(t('What\'s new')) ?></button></li><?php endif; ?>
@@ -114,12 +131,18 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
         </div>
         <div data-tour="lang"><?= lang_menu() ?></div>
         <div class="dropdown">
-          <button class="btn btn-link text-body text-decoration-none dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
-            <?= avatar($u['name']) ?><span class="d-none d-md-inline"><?= e($u['name']) ?></span>
+          <button class="avatar-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e($u['name']) ?>" title="<?= e($u['name']) ?>">
+            <?= avatar($u['name']) ?>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><h6 class="dropdown-header"><?= e(role_label($u['role'])) ?></h6></li>
+            <li class="px-2 pt-1 pb-2 d-flex align-items-center gap-2"><?= avatar($u['name']) ?><div class="min-w-0 lh-sm"><div class="fw-semibold text-truncate" style="color:var(--sy-text)"><?= e($u['name']) ?></div><div class="small text-muted text-truncate"><?= e(role_label($u['role'])) ?></div></div></li>
+            <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="<?= e(url('profile')) ?>"><i class="bi bi-person me-2"></i><?= e(t('My Profile')) ?></a></li>
+            <li class="d-sm-none"><h6 class="dropdown-header"><?= e(t('Theme')) ?></h6></li>
+            <?php foreach (ui_theme_list() as $key => [$tName]): ?>
+              <li class="d-sm-none"><button type="button" class="dropdown-item<?= ui_theme() === $key ? ' active' : '' ?>" data-set-theme="<?= $key ?>"><span class="theme-swatch swatch-<?= $key ?> me-2" aria-hidden="true"><i></i><i></i><i></i></span><?= e($tName) ?></button></li>
+            <?php endforeach; ?>
+            <li class="d-sm-none"><?= mode_switch() ?></li>
             <?php if (!$updatePending && hr_ready()): ?><li><a class="dropdown-item" href="<?= e(url('hr', ['a' => 'me'])) ?>"><i class="bi bi-person-vcard me-2"></i><?= e(t('My employee details')) ?></a></li><?php endif; ?>
             <li><hr class="dropdown-divider"></li>
             <li>
@@ -157,6 +180,18 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
     'locationRequired' => t('Your location is needed to start or close your day. Allow location access in your browser and try again.'),
 ], JSON_UNESCAPED_UNICODE) ?><?= $chatOn ? ', chatBadgeUrl: ' . json_encode(url('chat', ['a' => 'badge'])) . ', chatBadgeMs: ' . CHAT_BADGE_MS : '' ?>};</script>
 <script src="<?= asset('js/app.js') ?>"></script>
+<div class="modal cmdk" id="cmdk" tabindex="-1" aria-label="<?= e(t('Search or jump to…')) ?>" aria-hidden="true"
+     data-q-projects="<?= e(url('projects', ['q' => '__Q__'])) ?>" data-q-tasks="<?= e(url('mytasks', ['q' => '__Q__'])) ?>"<?= can('users.view') ? ' data-q-people="' . e(url('users', ['q' => '__Q__'])) . '"' : '' ?>
+     data-t-projects="<?= e(t('Search projects for “:q”')) ?>" data-t-tasks="<?= e(t('Search my tasks for “:q”')) ?>" data-t-people="<?= e(t('Search people for “:q”')) ?>"
+     data-t-goto="<?= e(t('Go to')) ?>" data-t-search="<?= e(t('Search')) ?>">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="cmdk-input"><i class="bi bi-search"></i><input type="text" autocomplete="off" spellcheck="false" placeholder="<?= e(t('Search or jump to…')) ?>" aria-label="<?= e(t('Search or jump to…')) ?>" role="combobox" aria-expanded="true" aria-controls="cmdkList"><kbd>Esc</kbd></div>
+    <div class="cmdk-list" id="cmdkList" role="listbox"></div>
+    <div class="cmdk-empty d-none"><?= e(t('No matches')) ?></div>
+    <div class="cmdk-foot d-none d-sm-flex"><span><kbd>↑</kbd> <kbd>↓</kbd> <?= e(t('to navigate')) ?></span><span><kbd>↵</kbd> <?= e(t('to open')) ?></span><span><kbd>Esc</kbd> <?= e(t('to close')) ?></span></div>
+  </div></div>
+</div>
+<script src="<?= asset('js/shell.js') ?>"></script>
 <?php if ($whatsNew) require APP_ROOT . '/views/partials/whats_new.php'; ?>
 <?php if (!$updatePending): ?>
 <script>window.SEYAL_TOUR = <?= json_encode(tour_config(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>

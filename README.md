@@ -893,3 +893,5 @@ These are bundled so the app works offline without a package manager. Each keeps
 | [SortableJS 1.15](https://sortablejs.github.io/Sortable/) | `assets/vendor/sortable/` | MIT |
 | [PHPMailer 6.9](https://github.com/PHPMailer/PHPMailer) | `lib/PHPMailer/` | LGPL 2.1 (see `lib/PHPMailer/LICENSE`) |
 | [Noto Sans](https://fonts.google.com/noto) Devanagari, Tamil, Kannada, Telugu, Malayalam, Arabic (via Fontsource) | `assets/fonts/` | SIL Open Font License 1.1 |
+| [Inter](https://rsms.me/inter/) (via Fontsource) | `assets/fonts/` | SIL Open Font License 1.1 |
+| [Sora](https://fonts.google.com/specimen/Sora), [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk), [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (via Fontsource), used by the themes | `assets/fonts/` | SIL Open Font License 1.1 |

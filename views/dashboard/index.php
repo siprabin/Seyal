@@ -1,7 +1,14 @@
-<?php $u = user(); ?>
-<div class="page-head">
-  <h1><?= e(t('Welcome, :name', ['name' => $u['name']])) ?></h1>
-  <div class="actions text-muted small align-self-center"><?= e(fmt_date(today())) ?></div>
+<?php
+$u = user();
+$hour = (int)date('G');
+$first = explode(' ', trim($u['name']))[0];
+$greet = $hour < 12 ? t('Good morning, :name', ['name' => $first]) : ($hour < 17 ? t('Good afternoon, :name', ['name' => $first]) : t('Good evening, :name', ['name' => $first]));
+?>
+<div class="page-head greeting">
+  <div>
+    <h1><?= e($greet) ?></h1>
+    <div class="date small mt-1"><i class="bi bi-calendar3 me-1"></i><?= e(fmt_date(today())) ?></div>
+  </div>
 </div>
 <?php $hrMine = hr_ready() ? hr_profile((int)$u['id']) : null; ?>
 <?php if ($hrMine && !$hrMine['locked'] && in_array($hrMine['status'], ['none', 'draft', 'changes'], true)): ?>
@@ -14,12 +21,12 @@
 
 <div class="row g-3 mb-3">
   <div class="col-lg-<?= $teamToday ? '7' : '12' ?>">
-    <div class="card h-100">
+    <div class="card day-card h-100">
       <div class="card-body d-flex flex-wrap align-items-center gap-3">
-        <i class="bi bi-sunrise fs-2 text-warning"></i>
+        <span class="day-icon"><i class="bi bi-sunrise"></i></span>
         <div class="flex-grow-1">
-          <div class="fw-semibold"><?= e(t('My Day')) ?></div>
-          <div class="small text-muted">
+          <div class="day-title"><?= e(t('My Day')) ?></div>
+          <div class="day-sub">
             <?php if (!$myDay || $myDay['status'] === 'missed'): ?><?= e(t('You have not started your day yet.')) ?>
             <?php elseif ($myDay['status'] === 'open'): ?><?= e(t('Working since :time', ['time' => fmt_time($myDay['started_at'])])) ?> · <?= e(t(':t logged', ['t' => fmt_hours($myDayTotals['hours'])])) ?>
             <?php elseif ($myDay['status'] === 'leave'): ?><?= e(t('On leave')) ?>
@@ -27,26 +34,26 @@
           </div>
         </div>
         <?php if (!$myDay || $myDay['status'] === 'missed'): ?>
-          <form method="post" action="<?= e(url('myday', ['a' => 'start'])) ?>"<?= location_form_attr() ?>><?= csrf_field() ?><button class="btn btn-success"><i class="bi bi-play-circle"></i> <?= e(t('Start Day')) ?></button></form>
+          <form method="post" action="<?= e(url('myday', ['a' => 'start'])) ?>"<?= location_form_attr() ?>><?= csrf_field() ?><button class="btn btn-light"><i class="bi bi-play-fill"></i> <?= e(t('Start Day')) ?></button></form>
         <?php elseif ($myDay['status'] === 'open'): ?>
-          <a href="<?= e(url('myday')) ?>#entry-form" class="btn btn-primary"><i class="bi bi-plus-circle"></i> <?= e(t('Log work')) ?></a>
-          <a href="<?= e(url('myday', ['a' => 'close'])) ?>" class="btn btn-outline-danger"><i class="bi bi-stop-circle"></i> <?= e(t('Close Day')) ?></a>
+          <a href="<?= e(url('myday')) ?>#entry-form" class="btn btn-light"><i class="bi bi-plus-lg"></i> <?= e(t('Log work')) ?></a>
+          <a href="<?= e(url('myday', ['a' => 'close'])) ?>" class="btn btn-ghost"><i class="bi bi-stop-circle"></i> <?= e(t('Close Day')) ?></a>
         <?php else: ?>
-          <a href="<?= e(url('myday')) ?>" class="btn btn-outline-secondary"><?= e(t('View')) ?></a>
+          <a href="<?= e(url('myday')) ?>" class="btn btn-ghost"><?= e(t('View')) ?></a>
         <?php endif; ?>
       </div>
     </div>
   </div>
   <?php if ($teamToday): ?>
   <div class="col-lg-5">
-    <a href="<?= e(url('team')) ?>" class="card h-100 text-decoration-none text-body">
+    <a href="<?= e(url('team')) ?>" class="card team-today h-100 text-decoration-none text-body">
       <div class="card-body">
-        <div class="fw-semibold mb-2"><i class="bi bi-people-fill"></i> <?= e(t('My team today')) ?></div>
-        <div class="d-flex flex-wrap gap-3 small">
-          <span><span class="fs-5 fw-semibold text-primary"><?= $teamToday['working'] ?></span> <?= e(t('working')) ?></span>
-          <span><span class="fs-5 fw-semibold text-success"><?= $teamToday['closed'] ?></span> <?= e(t('closed')) ?></span>
-          <span><span class="fs-5 fw-semibold text-danger"><?= $teamToday['none'] ?></span> <?= e(t('not started')) ?></span>
-          <?php if ($teamToday['leave']): ?><span><span class="fs-5 fw-semibold text-secondary"><?= $teamToday['leave'] ?></span> <?= e(t('on leave')) ?></span><?php endif; ?>
+        <div class="d-flex align-items-center mb-3"><span class="fw-semibold" style="color:var(--sy-text)"><?= e(t('My team today')) ?></span><i class="bi bi-arrow-right ms-auto text-muted"></i></div>
+        <div class="d-flex">
+          <div class="seg"><div class="num text-primary"><?= $teamToday['working'] ?></div><div class="lbl"><?= e(t('working')) ?></div></div>
+          <div class="seg"><div class="num text-success"><?= $teamToday['closed'] ?></div><div class="lbl"><?= e(t('closed')) ?></div></div>
+          <div class="seg"><div class="num text-danger"><?= $teamToday['none'] ?></div><div class="lbl"><?= e(t('not started')) ?></div></div>
+          <?php if ($teamToday['leave']): ?><div class="seg"><div class="num text-muted"><?= $teamToday['leave'] ?></div><div class="lbl"><?= e(t('on leave')) ?></div></div><?php endif; ?>
         </div>
       </div>
     </a>
@@ -56,16 +63,16 @@
 
 <div class="row g-3 mb-3">
   <?php foreach ([
-      [t('My open tasks'), (int)$mine['open_n'], 'bi-list-check', url('mytasks'), ''],
-      [t('My overdue tasks'), (int)$mine['overdue_n'], 'bi-exclamation-octagon', url('mytasks', ['tab' => 'overdue']), (int)$mine['overdue_n'] ? 'text-danger' : ''],
-      [t('Due in 7 days'), (int)$mine['week_n'], 'bi-calendar-week', url('mytasks', ['tab' => 'week']), ''],
-      [t('Active projects'), $activeCount, 'bi-kanban', url('projects'), ''],
-  ] as [$label, $n, $icon, $link, $cls]): ?>
+      [t('My open tasks'), (int)$mine['open_n'], 'bi-list-check', url('mytasks'), '', ''],
+      [t('My overdue tasks'), (int)$mine['overdue_n'], 'bi-exclamation-octagon', url('mytasks', ['tab' => 'overdue']), (int)$mine['overdue_n'] ? 'text-danger' : '', 'tone-danger'],
+      [t('Due in 7 days'), (int)$mine['week_n'], 'bi-calendar-week', url('mytasks', ['tab' => 'week']), '', 'tone-warning'],
+      [t('Active projects'), $activeCount, 'bi-kanban', url('projects'), '', 'tone-violet'],
+  ] as [$label, $n, $icon, $link, $cls, $tone]): ?>
     <div class="col-6 col-lg-3">
       <a href="<?= e($link) ?>" class="card stat-card text-decoration-none text-body h-100">
         <div class="card-body d-flex align-items-center">
-          <div><div class="stat-value <?= $cls ?>"><?= $n ?></div><div class="stat-label"><?= e($label) ?></div></div>
-          <i class="bi <?= $icon ?> ms-auto"></i>
+          <span class="stat-icon <?= $tone ?>"><i class="bi <?= $icon ?>"></i></span>
+          <div class="min-w-0"><div class="stat-value <?= $cls ?>"><?= $n ?></div><div class="stat-label text-truncate"><?= e($label) ?></div></div>
         </div>
       </a>
     </div>
@@ -77,7 +84,7 @@
     <div class="card h-100">
       <div class="card-header d-flex"><?= e(t('My next tasks')) ?><a class="ms-auto small" href="<?= e(url('mytasks')) ?>"><?= e(t('View all')) ?></a></div>
       <?php if (!$myTasks): ?>
-        <div class="card-body text-muted"><?= e(t('You have no open tasks.')) ?></div>
+        <div class="card-body empty-state"><i class="bi bi-check2-circle"></i><?= e(t('You have no open tasks.')) ?></div>
       <?php else: ?>
       <ul class="list-group list-group-flush">
         <?php foreach ($myTasks as $t): $over = $t['due_date'] && $t['due_date'] < today(); ?>
@@ -99,7 +106,7 @@
     <div class="card h-100">
       <div class="card-header d-flex"><?= e(t('Projects')) ?><a class="ms-auto small" href="<?= e(url('projects')) ?>"><?= e(t('View all')) ?></a></div>
       <?php if (!$projects): ?>
-        <div class="card-body text-muted"><?= e(t('No active projects.')) ?></div>
+        <div class="card-body empty-state"><i class="bi bi-kanban"></i><?= e(t('No active projects.')) ?></div>
       <?php else: ?>
       <ul class="list-group list-group-flush">
         <?php foreach ($projects as $p): $pr = $progress[(int)$p['id']]; $late = $p['target_date'] && $p['target_date'] < today(); ?>
@@ -123,8 +130,8 @@
 
   <?php if ($teamOverdue): ?>
   <div class="col-12">
-    <div class="card border-danger-subtle">
-      <div class="card-header text-danger"><i class="bi bi-exclamation-triangle me-1"></i><?= e(t('Overdue tasks in projects you manage')) ?></div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-exclamation-triangle-fill me-1 text-danger"></i><?= e(t('Overdue tasks in projects you manage')) ?></div>
       <div class="table-card">
         <table class="table table-sm mb-0">
           <thead class="table-light"><tr><th class="ps-3"><?= e(t('Task')) ?></th><th><?= e(t('Project')) ?></th><th><?= e(t('Assignee')) ?></th><th><?= e(t('Due')) ?></th></tr></thead>

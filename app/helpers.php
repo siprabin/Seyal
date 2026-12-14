@@ -58,6 +58,55 @@ function asset(string $path): string
     return base_path() . '/assets/' . $path . '?v=' . $v;
 }
 
+/* ---------- Look and feel ---------- */
+
+/** The three designs a person can choose from (Profile menu → Theme). Midnight is the default. */
+const UI_THEMES = ['midnight', 'studio', 'bold'];
+
+/** The current person's theme, from the cookie shell.js sets when they pick one. */
+function ui_theme(): string
+{
+    $t = (string)($_COOKIE['seyal_theme'] ?? '');
+    return in_array($t, UI_THEMES, true) ? $t : 'midnight';
+}
+
+/** Light or dark, from the seyal_mode cookie. Until the person chooses, Midnight is dark and the others light. */
+function ui_mode(): string
+{
+    $m = (string)($_COOKIE['seyal_mode'] ?? '');
+    if ($m === 'light' || $m === 'dark') {
+        return $m;
+    }
+    return ui_theme() === 'midnight' ? 'dark' : 'light';
+}
+
+/** The theme attributes for <html>, so the page is drawn in the right theme from the first paint. */
+function theme_attrs(): string
+{
+    return 'data-theme="' . ui_theme() . '" data-bs-theme="' . ui_mode() . '"';
+}
+
+/** The Light / Dark switch shown under the theme choices. */
+function mode_switch(): string
+{
+    $html = '<div class="mode-switch" role="group" aria-label="' . e(t('Light or dark')) . '">';
+    foreach (['light' => ['bi-sun', t('Light')], 'dark' => ['bi-moon-stars', t('Dark')]] as $m => [$icon, $label]) {
+        $on = ui_mode() === $m;
+        $html .= '<button type="button" data-set-mode="' . $m . '" class="' . ($on ? 'active' : '') . '" aria-pressed="' . ($on ? 'true' : 'false') . '">'
+            . '<i class="bi ' . $icon . '"></i>' . e($label) . '</button>';
+    }
+    return $html . '</div>';
+}
+
+function ui_theme_list(): array
+{
+    return [
+        'midnight' => [t('Midnight'), t('Glass and glow, in Seyal blue')],
+        'studio'   => [t('Studio'), t('Warm paper and ink, like a magazine')],
+        'bold'     => [t('Bold'), t('Bright colours and strong outlines')],
+    ];
+}
+
 /** Favicon, phone home-screen icons, web app manifest and generator tag, for every page <head>. */
 function head_icons(): string
 {

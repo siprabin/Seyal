@@ -30,6 +30,8 @@ function permission_list(): array
         'departments.manage'       => ['People', 'Add and edit departments'],
         'hr.view'                  => ['HR', 'View employees\' HR details and documents'],
         'hr.manage'                => ['HR', 'Edit, verify, lock and export employees\' HR details'],
+        'payroll.view'             => ['Payroll', 'View payroll registers and reports'],
+        'payroll.manage'           => ['Payroll', 'Manage salaries, run payroll and change payroll settings'],
         'chat.use'                 => ['Chat', 'Use team chat (channels, project chats and direct messages)'],
         'chat.create_channel'      => ['Chat', 'Create chat channels'],
         'chat.moderate'            => ['Chat', 'Rename or archive any channel they can see, and remove messages in it'],

@@ -9,9 +9,9 @@
       e.preventDefault();
     }
   });
-  // ...and on links: <a href="..." data-confirm="This file has sensitive data.">
+  // ...and on links and single buttons: <a href="..." data-confirm="This file has sensitive data.">
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-confirm]');
+    var a = e.target.closest && e.target.closest('a[data-confirm], button[data-confirm]');
     if (a && !window.confirm(a.getAttribute('data-confirm'))) {
       e.preventDefault();
     }

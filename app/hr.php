@@ -91,16 +91,34 @@ function hr_fields(): array
         'nominee_relation' => ['group' => 'nominee', 'label' => t('Nominee relationship'), 'max' => 60],
         'nominee_dob'      => ['group' => 'nominee', 'label' => t('Nominee date of birth'), 'type' => 'date'],
 
-        'employee_code'   => ['group' => 'employment', 'label' => t('Employee ID'), 'max' => 30, 'hr_only' => true],
-        'joining_date'    => ['group' => 'employment', 'label' => t('Date of joining'), 'type' => 'date', 'hr_only' => true],
-        'employment_type' => ['group' => 'employment', 'label' => t('Employment type'), 'type' => 'select', 'hr_only' => true, 'options' => [
+        // Employment fields are 'plain': kept in the hr_employment table (not encrypted) so payroll can filter on them.
+        'employee_code'   => ['group' => 'employment', 'label' => t('Employee ID'), 'max' => 30, 'hr_only' => true, 'plain' => true, 'check' => 'empcode'],
+        'joining_date'    => ['group' => 'employment', 'label' => t('Date of joining'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
+        'employment_type' => ['group' => 'employment', 'label' => t('Employment type'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => [
             'full_time' => t('Full-time'), 'part_time' => t('Part-time'), 'contract' => t('Contract'), 'intern' => t('Intern'), 'consultant' => t('Consultant')]],
-        'work_location'   => ['group' => 'employment', 'label' => t('Work location'), 'max' => 100, 'hr_only' => true],
-        'probation_end'   => ['group' => 'employment', 'label' => t('Probation end date'), 'type' => 'date', 'hr_only' => true],
-        'confirmation_date' => ['group' => 'employment', 'label' => t('Confirmation date'), 'type' => 'date', 'hr_only' => true],
-        'exit_date'       => ['group' => 'employment', 'label' => t('Last working day'), 'type' => 'date', 'hr_only' => true],
+        'work_location'   => ['group' => 'employment', 'label' => t('Work location'), 'max' => 100, 'hr_only' => true, 'plain' => true],
+        'probation_end'   => ['group' => 'employment', 'label' => t('Probation end date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
+        'confirmation_date' => ['group' => 'employment', 'label' => t('Confirmation date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
+        'exit_date'       => ['group' => 'employment', 'label' => t('Last working day'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
+        'pt_state'        => ['group' => 'employment', 'label' => t('Professional tax state'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => pt_states()],
+        'on_payroll'      => ['group' => 'employment', 'label' => t('Paid through payroll'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
+        'pf_applicable'   => ['group' => 'employment', 'label' => t('PF applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
+        'esi_applicable'  => ['group' => 'employment', 'label' => t('ESI applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
 
         'hr_notes' => ['group' => 'hr', 'label' => t('HR notes'), 'type' => 'textarea', 'max' => 1000, 'hr_only' => true, 'private' => true, 'col' => 12],
+    ];
+}
+
+/** States and union territories that levy professional tax (code => name). Names are proper nouns, not translated. */
+function pt_states(): array
+{
+    return [
+        'NONE' => t('No professional tax'),
+        'AP' => 'Andhra Pradesh', 'AS' => 'Assam', 'BR' => 'Bihar', 'GJ' => 'Gujarat', 'JH' => 'Jharkhand',
+        'KA' => 'Karnataka', 'KL' => 'Kerala', 'MP' => 'Madhya Pradesh', 'MH' => 'Maharashtra', 'MN' => 'Manipur',
+        'ML' => 'Meghalaya', 'MZ' => 'Mizoram', 'NL' => 'Nagaland', 'OD' => 'Odisha', 'PY' => 'Puducherry',
+        'PB' => 'Punjab', 'SK' => 'Sikkim', 'TN' => 'Tamil Nadu', 'TS' => 'Telangana', 'TR' => 'Tripura',
+        'WB' => 'West Bengal',
     ];
 }
 
@@ -147,13 +165,15 @@ function hr_status_badge(string $status): string
 const HR_ACCESS_NONE = 0;
 const HR_ACCESS_VIEW = 1;
 const HR_ACCESS_MANAGE = 2;
+const HR_ACCESS_PAYROLL = 3;
 
 function hr_access_levels(): array
 {
     return [
-        HR_ACCESS_NONE   => t('Only what their role allows'),
-        HR_ACCESS_VIEW   => t('View HR records'),
-        HR_ACCESS_MANAGE => t('View and manage HR records'),
+        HR_ACCESS_NONE    => t('Only what their role allows'),
+        HR_ACCESS_VIEW    => t('View HR records'),
+        HR_ACCESS_MANAGE  => t('View and manage HR records'),
+        HR_ACCESS_PAYROLL => t('Manage HR records and payroll'),
     ];
 }
 
@@ -171,6 +191,18 @@ function hr_can_view(): bool
 function hr_can_manage(): bool
 {
     return can('hr.manage') || hr_user_access() >= HR_ACCESS_MANAGE;
+}
+
+/** Salaries, payroll runs and payroll settings. Super Admin, the payroll.manage permission, or HR access level 3. */
+function payroll_can_manage(): bool
+{
+    return can('payroll.manage') || hr_user_access() >= HR_ACCESS_PAYROLL;
+}
+
+/** Read payroll registers and reports without changing anything. */
+function payroll_can_view(): bool
+{
+    return payroll_can_manage() || can('payroll.view');
 }
 
 /** Blood group and emergency contacts: the person, HR, and anyone above them in "Reports to". */
@@ -233,12 +265,30 @@ function hr_profile(int $userId): array
         ?? ['user_id' => $userId, 'status' => 'none', 'locked' => 0, 'hr_note' => null, 'submitted_at' => null, 'verified_at' => null, 'verified_by' => null, 'updated_at' => null];
 }
 
+/** Keys of the fields kept in hr_employment (plain columns) instead of encrypted hr_details rows. */
+function hr_plain_fields(): array
+{
+    return array_keys(array_filter(hr_fields(), fn($f) => !empty($f['plain'])));
+}
+
+/** The hr_employment row (column => value), or [] when there is none. */
+function hr_employment(int $userId): array
+{
+    return row('SELECT * FROM hr_employment WHERE user_id = ?', [$userId]) ?? [];
+}
+
 /** field => plain value */
 function hr_values(int $userId): array
 {
     $out = [];
     foreach (rows('SELECT field, value FROM hr_details WHERE user_id = ?', [$userId]) as $r) {
         $out[$r['field']] = hr_decrypt($r['value']);
+    }
+    $emp = hr_employment($userId);
+    foreach (hr_plain_fields() as $k) {
+        if (isset($emp[$k]) && $emp[$k] !== null && $emp[$k] !== '') {
+            $out[$k] = (string)$emp[$k];
+        }
     }
     return $out;
 }
@@ -249,11 +299,14 @@ function hr_store(int $userId, array $values): array
     $fields = hr_fields();
     $current = hr_values($userId);
     $changed = [];
+    $plain = [];
     foreach ($values as $k => $v) {
         if (!isset($fields[$k]) || (string)($current[$k] ?? '') === (string)$v) {
             continue;
         }
-        if ($v === '') {
+        if (!empty($fields[$k]['plain'])) {
+            $plain[$k] = $v === '' ? null : $v;
+        } elseif ($v === '') {
             q('DELETE FROM hr_details WHERE user_id = ? AND field = ?', [$userId, $k]);
         } else {
             q('INSERT INTO hr_details (user_id, field, value, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
@@ -262,7 +315,81 @@ function hr_store(int $userId, array $values): array
         }
         $changed[] = $fields[$k]['label'];
     }
+    if ($plain) {
+        hr_employment_save($userId, $plain);
+        // A value that was never moved out of hr_details (see hr_employment_backfill) is now stale.
+        q('DELETE FROM hr_details WHERE user_id = ? AND field IN (' . in_list(array_keys($plain)) . ')', array_merge([$userId], array_keys($plain)));
+    }
     return array_values(array_unique($changed));
+}
+
+/** Insert or update some hr_employment columns for one person. */
+function hr_employment_save(int $userId, array $cols): void
+{
+    $cols = array_intersect_key($cols, array_flip(hr_plain_fields()));
+    if (!$cols) {
+        return;
+    }
+    $cols['updated_at'] = now();
+    $cols['updated_by'] = uid() ?: null;
+    $names = array_keys($cols);
+    q(
+        'INSERT INTO hr_employment (user_id, ' . implode(', ', $names) . ') VALUES (?' . str_repeat(', ?', count($names)) . ')
+         ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(fn($c) => "$c = VALUES($c)", $names)),
+        array_merge([$userId], array_values($cols))
+    );
+}
+
+/** Is this employee ID already used by someone else? */
+function hr_employee_code_taken(string $code, int $exceptUserId): bool
+{
+    return $code !== '' && (bool)val('SELECT 1 FROM hr_employment WHERE employee_code = ? AND user_id <> ?', [$code, $exceptUserId]);
+}
+
+/**
+ * One-time move of the employment fields from encrypted hr_details rows into hr_employment
+ * (migration 013). Safe to call on every request: it does nothing once done.
+ * A value that cannot move (an employee ID already used by someone else) stays where it was,
+ * so HR still sees it and is asked to fix it on the next save.
+ */
+function hr_employment_backfill(): void
+{
+    if (setting('hr_employment_moved') === '1' || !hr_ready()) {
+        return;
+    }
+    $moved = ['employee_code', 'joining_date', 'employment_type', 'work_location', 'probation_end', 'confirmation_date', 'exit_date'];
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $userIds = array_map('intval', array_column(
+            rows('SELECT DISTINCT user_id FROM hr_details WHERE field IN (' . in_list($moved) . ')', $moved), 'user_id'));
+        foreach ($userIds as $userId) {
+            $vals = [];
+            foreach (rows('SELECT field, value FROM hr_details WHERE user_id = ? AND field IN (' . in_list($moved) . ')', array_merge([$userId], $moved)) as $r) {
+                $v = hr_decrypt($r['value']);
+                if ($v === '') {
+                    continue;
+                }
+                if (in_array($r['field'], ['joining_date', 'probation_end', 'confirmation_date', 'exit_date'], true)
+                    && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+                    continue;
+                }
+                if ($r['field'] === 'employee_code' && hr_employee_code_taken($v, $userId)) {
+                    continue;
+                }
+                $vals[$r['field']] = $v;
+            }
+            if ($vals) {
+                hr_employment_save($userId, $vals);
+                q('DELETE FROM hr_details WHERE user_id = ? AND field IN (' . in_list(array_keys($vals)) . ')', array_merge([$userId], array_keys($vals)));
+            }
+        }
+        set_setting('hr_employment_moved', '1');
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
 }
 
 function hr_set_profile(int $userId, array $data): void
@@ -344,6 +471,9 @@ function hr_clean(string $key, array $f, string $v): array
             return preg_match('/^[0-9]{6,18}$/', $compact) ? [$compact, null] : ['', t('Account number must be 6 to 18 digits.')];
         case 'digits':
             return preg_match('/^[0-9]{6,17}$/', $compact) ? [$compact, null] : ['', t(':field: please enter a valid value.', ['field' => $label])];
+        case 'empcode':
+            $v = strtoupper(str_replace(' ', '', $v));
+            return preg_match('/^[A-Z0-9][A-Z0-9\/_.-]{0,29}$/', $v) ? [$v, null] : ['', t('Employee ID can use letters, numbers and - / _ . only.')];
         case 'code':
             return preg_match('/^[A-Z0-9\/]{4,30}$/', $compact) ? [$compact, null] : ['', t(':field: please enter a valid value.', ['field' => $label])];
         case 'year':
@@ -393,4 +523,63 @@ function hr_pending_count(): int
 function hr_doc_dir(): string
 {
     return APP_ROOT . '/uploads/hr';
+}
+
+/* ---------- company details for payslips (Settings → HR & Payroll) ---------- */
+
+const ORG_LOGO_MAX_KB = 1024;
+
+/** Full path of the company logo file, or null when none is set. */
+function org_logo_path(): ?string
+{
+    $name = (string)setting('org_logo', '');
+    if (!preg_match('/^logo-[a-f0-9]{16}\.(png|jpg|webp)$/', $name)) {
+        return null;
+    }
+    $path = APP_ROOT . '/uploads/org/' . $name;
+    return is_file($path) ? $path : null;
+}
+
+/** URL that serves the logo to signed-in users (index.php?p=org&a=logo), or '' when none. */
+function org_logo_url(): string
+{
+    $path = org_logo_path();
+    return $path ? url('org', ['a' => 'logo', 'v' => substr(basename($path), 5, 8)]) : '';
+}
+
+/**
+ * Store an uploaded logo (PNG, JPG or WEBP, up to 1 MB). Returns [file name, error|null].
+ * The old logo is removed once the new one is saved.
+ */
+function save_org_logo(array $file): array
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        return ['', t('The logo could not be uploaded. Please try again.')];
+    }
+    if ($file['size'] > ORG_LOGO_MAX_KB * 1024) {
+        return ['', t('The logo must be 1 MB or smaller.')];
+    }
+    $types = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp'];
+    $info = @getimagesize($file['tmp_name']);
+    if (!$info || !isset($types[$info[2]])) {
+        return ['', t('The logo must be a PNG, JPG or WEBP image.')];
+    }
+    $dir = APP_ROOT . '/uploads/org';
+    if (!is_dir($dir) && !mkdir($dir, 0775, true)) {
+        return ['', t('The uploads folder is not writable.')];
+    }
+    $name = 'logo-' . bin2hex(random_bytes(8)) . '.' . $types[$info[2]];
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
+        return ['', t('The uploads folder is not writable.')];
+    }
+    delete_org_logo();
+    return [$name, null];
+}
+
+function delete_org_logo(): void
+{
+    $path = org_logo_path();
+    if ($path) {
+        @unlink($path);
+    }
 }

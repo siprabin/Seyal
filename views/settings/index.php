@@ -5,11 +5,13 @@ $tabLabels = [
     'daily'   => [t('Daily work'), 'bi-calendar-check'],
     'teams'   => [t('Microsoft Teams'), 'bi-microsoft-teams'],
     'performance' => [t('Performance'), 'bi-graph-up'],
+    'payroll' => [t('HR & Payroll'), 'bi-cash-coin'],
     'files'   => [t('File uploads'), 'bi-paperclip'],
     'backup'  => [t('Backup'), 'bi-database-down'],
     'demo'    => [t('Demo data'), 'bi-magic'],
     'system'  => [t('System'), 'bi-hdd-stack'],
 ];
+$tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
 ?>
 <div class="page-head"><h1><?= e(t('Settings')) ?></h1></div>
 <ul class="nav nav-tabs mb-3">
@@ -301,6 +303,93 @@ $tabLabels = [
     </div>
   </div>
   <div class="card-footer bg-white"><button class="btn btn-primary"><?= e(t('Save')) ?></button></div>
+</form>
+
+<?php elseif ($tab === 'payroll'): $logoUrl = org_logo_url(); ?>
+<form method="post" action="<?= e(url('settings', ['a' => 'payroll'])) ?>" enctype="multipart/form-data" class="row g-3" style="max-width:960px">
+  <?= csrf_field() ?>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-building"></i> <?= e(t('Company details on payslips')) ?></div>
+      <div class="card-body row g-3">
+        <div class="col-md-7">
+          <label class="form-label" for="org_legal_name"><?= e(t('Registered company name')) ?></label>
+          <input class="form-control" id="org_legal_name" name="org_legal_name" maxlength="150" value="<?= e(setting('org_legal_name', '')) ?>" placeholder="<?= e(setting('company_name', APP_NAME)) ?>">
+          <div class="form-text"><?= e(t('Leave empty to use the company name from General settings.')) ?></div>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="org_logo"><?= e(t('Logo')) ?></label>
+          <?php if ($logoUrl): ?>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <img src="<?= e($logoUrl) ?>" alt="<?= e(t('Logo')) ?>" style="max-height:48px;max-width:180px" class="border rounded p-1 bg-white">
+              <button class="btn btn-sm btn-outline-danger" formaction="<?= e(url('settings', ['a' => 'payroll_logo_delete'])) ?>" data-confirm="<?= e(t('Remove the logo?')) ?>"><i class="bi bi-trash"></i> <?= e(t('Remove')) ?></button>
+            </div>
+          <?php endif; ?>
+          <input type="file" class="form-control" id="org_logo" name="org_logo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+          <div class="form-text"><?= e(t('PNG, JPG or WEBP, up to 1 MB.')) ?></div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="org_address"><?= e(t('Registered address')) ?></label>
+          <textarea class="form-control" id="org_address" name="org_address" rows="3" maxlength="500"><?= e(setting('org_address', '')) ?></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-card-heading"></i> <?= e(t('Statutory registration numbers')) ?></div>
+      <div class="card-body row g-3">
+        <?php foreach ([
+            'org_pan'      => [t('Company PAN'), 'ABCDE1234F', 10],
+            'org_tan'      => [t('TAN (for TDS)'), 'ABCD12345E', 10],
+            'org_pf_code'  => [t('PF establishment code'), 'TNMAS0012345000', 22],
+            'org_esi_code' => [t('ESI employer code'), '12345678901234567', 17],
+        ] as $k => [$label, $ph, $max]): ?>
+          <div class="col-md-6">
+            <label class="form-label" for="<?= $k ?>"><?= e($label) ?></label>
+            <input class="form-control font-monospace text-uppercase" id="<?= $k ?>" name="<?= $k ?>" maxlength="<?= $max ?>" value="<?= e(setting($k, '')) ?>" placeholder="<?= e($ph) ?>">
+          </div>
+        <?php endforeach; ?>
+        <div class="col-md-6">
+          <label class="form-label" for="default_pt_state"><?= e(t('Default professional tax state')) ?></label>
+          <select class="form-select" id="default_pt_state" name="default_pt_state">
+            <?php foreach (pt_states() as $code => $name): ?><option value="<?= e($code) ?>"<?= selected(setting('default_pt_state', 'NONE'), $code) ?>><?= e($name) ?></option><?php endforeach; ?>
+          </select>
+          <div class="form-text"><?= e(t('Used for anyone whose employee record does not name a state.')) ?></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calendar3"></i> <?= e(t('Pay cycle')) ?></div>
+      <div class="card-body row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="fy_start_month"><?= e(t('Financial year starts in')) ?></label>
+          <select class="form-select" id="fy_start_month" name="fy_start_month">
+            <?php foreach (month_names() as $m => $name): ?><option value="<?= $m ?>"<?= selected(setting('fy_start_month', '4'), $m) ?>><?= e($name) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="pay_day"><?= e(t('Salary is paid on')) ?></label>
+          <select class="form-select" id="pay_day" name="pay_day">
+            <option value="0"<?= selected(setting('pay_day', '0'), '0') ?>><?= e(t('Last day of the month')) ?></option>
+            <?php for ($d = 1; $d <= 28; $d++): ?><option value="<?= $d ?>"<?= selected(setting('pay_day', '0'), $d) ?>><?= e(t('Day :n of the next month', ['n' => $d])) ?></option><?php endfor; ?>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label"><?= e(t('Currency')) ?></label>
+          <div class="form-control-plaintext">INR (₹)</div>
+        </div>
+        <div class="col-12">
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="payroll_two_person" name="payroll_two_person" value="1"<?= checked(setting('payroll_two_person', '0') === '1') ?>>
+            <label class="form-check-label" for="payroll_two_person"><?= e(t('A second person must approve each payroll run before it is locked')) ?></label></div>
+        </div>
+        <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Payroll runs, salary structures and payslips come in the next updates.')) ?></p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12"><button class="btn btn-primary"><?= e(t('Save')) ?></button></div>
 </form>
 
 <?php elseif ($tab === 'backup'): ?>

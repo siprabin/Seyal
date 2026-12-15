@@ -394,6 +394,15 @@ function checked($cond): string
     return $cond ? ' checked' : '';
 }
 
+/** 1 => January … 12 => December, in the person's language. */
+function month_names(): array
+{
+    return [
+        1 => t('January'), 2 => t('February'), 3 => t('March'), 4 => t('April'), 5 => t('May'), 6 => t('June'),
+        7 => t('July'), 8 => t('August'), 9 => t('September'), 10 => t('October'), 11 => t('November'), 12 => t('December'),
+    ];
+}
+
 function initials(string $name): string
 {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];

@@ -11,6 +11,7 @@ declare(strict_types=1);
 if (!hr_ready()) {
     abort(500, t('Employee details need an app_key in config.php. Please ask your administrator.'));
 }
+hr_employment_backfill();
 
 /** The employee record owner, or 404. Clients have no HR record. */
 function hr_person_or_404(int $id): array
@@ -142,6 +143,10 @@ switch ($action) {
                     continue;
                 }
                 $new[$k] = $v;
+            }
+            if (($new['employee_code'] ?? '') !== '' && hr_employee_code_taken($new['employee_code'], $pid)) {
+                $errors[] = t('Employee ID :code is already used by someone else.', ['code' => $new['employee_code']]);
+                unset($new['employee_code']);
             }
             if ($errors) {
                 foreach ($errors as $err) {

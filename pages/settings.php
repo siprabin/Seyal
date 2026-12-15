@@ -2,16 +2,23 @@
 /** System settings: general, email, files, demo data, system/updates. */
 declare(strict_types=1);
 
-require_perm('settings.manage');
+// HR with payroll access (no settings.manage) may open the HR & Payroll tab only.
+$payrollOnly = !can('settings.manage');
+if ($payrollOnly && !payroll_can_manage()) {
+    require_perm('settings.manage');
+}
 require_once APP_ROOT . '/app/demo.php';
 
-$tab = (string)input('tab', 'general');
-$tabs = ['general', 'email', 'daily', 'teams', 'performance', 'files', 'backup', 'demo', 'system'];
+$tab = (string)input('tab', $payrollOnly ? 'payroll' : 'general');
+$tabs = $payrollOnly ? ['payroll'] : ['general', 'email', 'daily', 'teams', 'performance', 'payroll', 'files', 'backup', 'demo', 'system'];
+if ($payrollOnly && is_post() && !in_array($action, ['payroll', 'payroll_logo_delete'], true)) {
+    abort(403);
+}
 if (setting('cron_key', '') === '' && empty($GLOBALS['APP_UPDATE_PENDING'])) {
     set_setting('cron_key', bin2hex(random_bytes(16)));
 }
 if (!in_array($tab, $tabs, true)) {
-    $tab = 'general';
+    $tab = $tabs[0];
 }
 
 /** Save settings and log which keys changed (never the secret values). */
@@ -149,6 +156,58 @@ if (is_post()) {
             flash('success', t('Settings saved.'));
             redirect(url('settings', ['tab' => 'performance']));
 
+        case 'payroll':
+            $back = url('settings', ['tab' => 'payroll']);
+            $up = fn(string $k, int $max) => mb_substr(strtoupper(preg_replace('/\s+/', '', (string)input($k, ''))), 0, $max);
+            $vals = [
+                'org_legal_name'    => mb_substr(trim((string)input('org_legal_name', '')), 0, 150),
+                'org_address'       => mb_substr(trim(str_replace("\r\n", "\n", (string)input('org_address', ''))), 0, 500),
+                'org_pan'           => $up('org_pan', 10),
+                'org_tan'           => $up('org_tan', 10),
+                'org_pf_code'       => $up('org_pf_code', 22),
+                'org_esi_code'      => $up('org_esi_code', 17),
+                'default_pt_state'  => isset(pt_states()[input('default_pt_state')]) ? (string)input('default_pt_state') : 'NONE',
+                'fy_start_month'    => (string)max(1, min(12, (int)input('fy_start_month', 4))),
+                'pay_day'           => (string)max(0, min(28, (int)input('pay_day', 0))),
+                'payroll_two_person' => input('payroll_two_person') ? '1' : '0',
+            ];
+            $errors = [];
+            if ($vals['org_pan'] !== '' && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $vals['org_pan'])) {
+                $errors[] = t('PAN must look like ABCDE1234F.');
+            }
+            if ($vals['org_tan'] !== '' && !preg_match('/^[A-Z]{4}[0-9]{5}[A-Z]$/', $vals['org_tan'])) {
+                $errors[] = t('TAN must look like ABCD12345E.');
+            }
+            if ($vals['org_pf_code'] !== '' && !preg_match('/^[A-Z0-9\/]{5,22}$/', $vals['org_pf_code'])) {
+                $errors[] = t('PF establishment code: please enter a valid value.');
+            }
+            if ($vals['org_esi_code'] !== '' && !preg_match('/^[0-9]{17}$/', $vals['org_esi_code'])) {
+                $errors[] = t('ESI employer code must be 17 digits.');
+            }
+            if (!$errors && !empty($_FILES['org_logo']['name'])) {
+                [$logo, $err] = save_org_logo($_FILES['org_logo']);
+                if ($err) {
+                    $errors[] = $err;
+                } else {
+                    $vals['org_logo'] = $logo;
+                }
+            }
+            if ($errors) {
+                foreach ($errors as $err) {
+                    flash('danger', $err);
+                }
+                redirect($back);
+            }
+            save_settings($vals);
+            flash('success', t('Settings saved.'));
+            redirect($back);
+
+        case 'payroll_logo_delete':
+            delete_org_logo();
+            save_settings(['org_logo' => '']);
+            flash('success', t('Logo removed.'));
+            redirect(url('settings', ['tab' => 'payroll']));
+
         case 'backup_settings':
             save_settings([
                 'auto_backup' => input('auto_backup') ? '1' : '0',
@@ -235,13 +294,14 @@ if (is_post()) {
 
         case 'migrate':
             $applied = run_migrations(db());
+            hr_employment_backfill();
             flash('success', $applied ? t('Database updated: :list', ['list' => implode(', ', $applied)]) : t('Database is already up to date.'));
             redirect(url('settings', ['tab' => 'system']));
     }
     abort(404);
 }
 
-$data = ['pageTitle' => t('Settings'), 'tab' => $tab];
+$data = ['pageTitle' => t('Settings'), 'tab' => $tab, 'tabs' => $tabs];
 if ($tab === 'backup') {
     $data['backups'] = list_backups();
 }

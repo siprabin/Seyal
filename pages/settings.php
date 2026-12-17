@@ -147,7 +147,13 @@ if (is_post()) {
                 'fy_start_month'    => (string)max(1, min(12, (int)input('fy_start_month', 4))),
                 'pay_day'           => (string)max(0, min(28, (int)input('pay_day', 0))),
                 'payroll_two_person' => input('payroll_two_person') ? '1' : '0',
+                'offer_signatory_name'  => mb_substr(trim((string)input('offer_signatory_name', '')), 0, 120),
+                'offer_signatory_title' => mb_substr(trim((string)input('offer_signatory_title', '')), 0, 120),
+                'offer_valid_days'      => (string)max(1, min(90, (int)input('offer_valid_days', 7))),
             ];
+            $tpl = trim(str_replace("\r\n", "\n", mb_substr((string)input('offer_letter_template', ''), 0, 8000)));
+            // The standard text is kept as "not set", so later improvements to it reach everyone who did not change it.
+            $vals['offer_letter_template'] = $tpl === trim(offer_template_default()) ? '' : $tpl;
             $errors = [];
             if ($vals['org_pan'] !== '' && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $vals['org_pan'])) {
                 $errors[] = t('PAN must look like ABCDE1234F.');

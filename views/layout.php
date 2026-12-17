@@ -35,6 +35,7 @@ $peopleNav = [
     ['hr', 'bi-person-vcard', t('Employee records'), hr_can_view() && !$updatePending, hr_can_manage() && !$updatePending ? hr_pending_count() : 0],
     ['onboarding', 'bi-person-plus', t('Onboarding'), $obMenu, $obMenu ? onboarding_due_count() : 0],
     ['attendance', 'bi-calendar-check', t('Attendance'), !$updatePending && attendance_can_view()],
+    ['salary', 'bi-cash-stack', t('Salaries'), !$updatePending && hr_ready() && salary_can_view()],
     ['departments', 'bi-collection', t('Departments'), can('departments.manage')],
 ];
 $adminNav = [
@@ -151,6 +152,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
             <?php endforeach; ?>
             <li class="d-sm-none"><?= mode_switch() ?></li>
             <?php if (!$updatePending && hr_ready()): ?><li><a class="dropdown-item" href="<?= e(url('hr', ['a' => 'me'])) ?>"><i class="bi bi-person-vcard me-2"></i><?= e(t('My employee details')) ?></a></li><?php endif; ?>
+            <?php if (!$updatePending && hr_ready() && val('SELECT 1 FROM salary_structures WHERE user_id = ? LIMIT 1', [$u['id']])): ?><li><a class="dropdown-item" href="<?= e(url('salary', ['a' => 'mine'])) ?>"><i class="bi bi-wallet2 me-2"></i><?= e(t('My salary')) ?></a></li><?php endif; ?>
             <?php if ($obMine): ?><li><a class="dropdown-item" href="<?= e(url('onboarding', ['a' => 'me'])) ?>"><i class="bi bi-list-check me-2"></i><?= e(t('My onboarding')) ?></a></li><?php endif; ?>
             <li><hr class="dropdown-divider"></li>
             <li>

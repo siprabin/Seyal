@@ -17,6 +17,7 @@ $sections = [
     'hr'        => 'Your employee details (HR)',
     'onboarding' => 'Onboarding and exit checklists',
     'leave'     => 'Leave and attendance',
+    'salary'    => 'Salaries',
     'reports'   => 'Reports and exports',
     'clients'   => 'Clients and the client portal',
     'admin'     => 'For administrators',
@@ -188,6 +189,26 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Attendance → Holidays</strong>: add or remove holidays for each year. Nobody is marked absent on a holiday and leave does not count it.</li>
   <li><strong>Leave → Balances</strong> lists everyone's balance; open a name to see every credit and debit, <strong>adjust a balance</strong> (opening balance, compensatory day off) or <strong>add leave</strong> that is approved at once. <strong>Leave types</strong> sets the codes, quotas, how they are given, carry forward, the monthly limit and half days. Tick <strong>Working day</strong> for a type such as work from home: it is approved like leave but the person still starts and closes the day and counts as present (a blue dot on the sheet). With <em>Only what HR adds</em> it has no balance and only the monthly limit applies.</li>
 </ul>
+<h2 id="salary">Salaries <?= $who('Payroll') ?></h2>
+<p><strong>People → Salaries</strong> is for people with payroll access (HR access <em>Manage HR records and payroll</em>, set on the user's page by a Super Admin). Managers and other HR users do not see salaries. Opening a salary is recorded in the audit log; the amounts are stored encrypted and never appear in the log.</p>
+<ul>
+  <li><strong>Add salary</strong>: choose the date it starts, then fill the amounts from the <strong>annual CTC</strong>, the <strong>monthly take-home</strong> or the <strong>yearly take-home</strong>: pick one, enter the amount and click <strong>Fill</strong>. Seyal finds the gross pay that gives it; Basic is a share of the gross (50%), HRA a share of Basic (40%), fixed allowances as set, and the special allowance takes the rest. Change any amount by hand; the estimate on the right updates as you type and says if it no longer matches the amount you filled from.</li>
+  <li>The <strong>CTC</strong> is gross pay plus what the employer pays on top: employer PF (shown as pension 8.33% on up to ₹25,000 and the rest to PF), employer ESI, PF admin and EDLI, gratuity provision (4.81% of Basic) and employer benefits such as medical insurance. Whether PF admin, EDLI and gratuity are included is set in <strong>Salary components</strong>.</li>
+  <li><strong>Revise salary</strong> adds a new salary from a date (for example an increment from 1 April); the old one stays in the history and a future one shows as <em>Upcoming</em> until it starts.</li>
+  <li>PF and ESI follow the employee record (<em>PF applies</em>, <em>ESI applies</em>). The <em>Professional tax state</em> can be chosen right on the salary form: the estimate changes as you pick it, and saving the salary also updates the employee record. New joiners get the default state from <strong>Settings → HR &amp; Payroll</strong>. ESI is only due when the ESI wage is ₹21,000 a month or less.</li>
+  <li><strong>Income tax</strong>: choose the new or old regime, add other income the employee declared, and for the old regime their deductions (80C, 80D, HRA exemption…). The tax shown is an estimate for a full year; payroll works it out each month.</li>
+  <li><strong>Salary components</strong> sets the earnings, fixed monthly deductions (such as the employee share of medical insurance) and <em>employer benefits</em> (such as medical insurance paid by the company: part of the CTC, not paid out), with how <em>Fill</em> sets them and whether each counts for tax, PF, ESI and attendance. It also sets whether PF is worked out on the PF wage up to ₹25,000 (the ceiling since 17 September 2026) or on the full wage, and what the CTC includes.</li>
+  <li>The statutory rates (PF, ESI, professional tax for Karnataka and Tamil Nadu, income-tax slabs) are built in. Check them with your accountant each financial year.</li>
+</ul>
+<h3 class="h6 mt-3" id="offer-letters">Offer letters</h3>
+<ul>
+  <li>On <strong>Onboarding → New joiner</strong>, payroll people see <strong>Salary and offer letter</strong>: fill the salary from the annual CTC or the take-home (the gross, take-home and CTC show as you type), and switch on <em>Email them the offer letter now</em>. The salary is saved from the joining date. The letter can go to their work email or a personal email.</li>
+  <li>The email has a link to the letter, which works without logging in. The joiner can print it or save it as a PDF, and <strong>accept</strong> or <strong>decline</strong> it (with a reason) until the reply-by date. Whoever sent it gets an email with the answer.</li>
+  <li>On the person's salary page, the <strong>Offer letter</strong> card shows the status (waiting, accepted, declined, expired), and lets you view the letter, send it again (the earlier link stops working) or withdraw it. If email is not set up, copy the link from there.</li>
+  <li>The letter text, who signs it and how many days the joiner has to reply are set in <strong>Settings → HR &amp; Payroll → Offer letter</strong>. Use placeholders such as <code>{designation}</code>, <code>{joining_date}</code> and <code>{ctc}</code>; a paragraph whose placeholder has no value (for example no manager) is left out. The salary annexure (earnings, employer contributions, CTC and estimated take-home) is added below the letter. A letter that has been sent does not change if the salary or the template changes later.</li>
+</ul>
+<h3 class="h6 mt-3" id="my-salary">My salary</h3>
+<p>Everyone with a salary sees <strong>My salary</strong> in their profile menu (top right): their current salary with earnings, deductions, estimated take-home and CTC, their salary history, the income-tax estimate and their offer letter. A future revision shows from the day it starts. Payslips will appear there once payroll is run.</p>
 <h2 id="reports">Reports and exports</h2>
 <p><strong>Reports</strong> offers Timesheets, AI usage, Project status, Performance and Attendance, filtered by period, person, department or project. Export to <strong>Excel</strong>, <strong>CSV</strong> or <strong>PDF</strong> (choose <em>Save as PDF</em> in the print window). In Excel and CSV, hours are decimal numbers (1 h 20 min = 1.33) so they can be added up.</p>
 

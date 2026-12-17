@@ -107,7 +107,8 @@ function audit_action_label(string $action): string
         'invite' => 'Sent invite', 'start_checklist' => 'Started checklist', 'complete_checklist' => 'Completed checklist',
         'cancel_checklist' => 'Cancelled checklist', 'step_done' => 'Completed a step', 'step_undone' => 'Reopened a step',
         'approve' => 'Approved', 'reject' => 'Rejected', 'cancel' => 'Cancelled', 'adjust' => 'Adjusted balance',
-        'correct_day' => 'Corrected the day', 'request_correction' => 'Asked to correct the day',
+        'correct_day' => 'Corrected the day', 'request_correction' => 'Asked to correct the day', 'view' => 'Viewed',
+        'send_offer' => 'Sent offer letter', 'accept' => 'Accepted', 'decline' => 'Declined', 'withdraw' => 'Withdrew',
     ][$action] ?? $action);
 }
 
@@ -119,5 +120,6 @@ function audit_entity_label(string $type): string
         'workday' => 'Work day', 'ai_tool' => 'AI tool', 'appraisal' => 'Appraisal', 'review' => 'Weekly review',
         'employee' => 'Employee record', 'channel' => 'Chat channel', 'checklist_template' => 'Checklist template',
         'leave' => 'Leave', 'leave_type' => 'Leave type', 'attendance' => 'Attendance', 'holiday' => 'Holiday',
+        'salary' => 'Salary', 'salary_component' => 'Salary component', 'offer' => 'Offer letter',
     ][$type] ?? $type);
 }

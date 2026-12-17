@@ -374,7 +374,32 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="payroll_two_person" name="payroll_two_person" value="1"<?= checked(setting('payroll_two_person', '0') === '1') ?>>
             <label class="form-check-label" for="payroll_two_person"><?= e(t('A second person must approve each payroll run before it is locked')) ?></label></div>
         </div>
-        <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Payroll runs, salary structures and payslips come in the next updates.')) ?></p>
+        <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Payroll runs and payslips come in the next update.')) ?></p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card" id="offer-letter">
+      <div class="card-header"><i class="bi bi-envelope-paper"></i> <?= e(t('Offer letter')) ?></div>
+      <div class="card-body row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="offer_signatory_name"><?= e(t('Signed by')) ?></label>
+          <input class="form-control" id="offer_signatory_name" name="offer_signatory_name" value="<?= e(setting('offer_signatory_name', '')) ?>" maxlength="120" placeholder="<?= e(t('e.g. Priya Sharma')) ?>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="offer_signatory_title"><?= e(t('Their title')) ?></label>
+          <input class="form-control" id="offer_signatory_title" name="offer_signatory_title" value="<?= e(setting('offer_signatory_title', '')) ?>" maxlength="120" placeholder="<?= e(t('e.g. HR Manager')) ?>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="offer_valid_days"><?= e(t('Days to accept')) ?></label>
+          <input type="number" class="form-control" id="offer_valid_days" name="offer_valid_days" min="1" max="90" value="<?= offer_valid_days() ?>">
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="offer_letter_template"><?= e(t('Letter text')) ?></label>
+          <textarea class="form-control font-monospace small" id="offer_letter_template" name="offer_letter_template" rows="14" maxlength="8000"><?= e(offer_template()) ?></textarea>
+          <div class="form-text"><?= e(t('Leave a blank line between paragraphs. A paragraph that uses a detail the person does not have (for example no manager) is left out. Clear the box to go back to the standard text. The salary annexure is added below the letter.')) ?></div>
+          <div class="small mt-2"><?php foreach (offer_placeholders() as $k => $label): ?><span class="badge bg-light text-dark border me-1 mb-1 fw-normal"><code>{<?= e($k) ?>}</code> <?= e($label) ?></span><?php endforeach; ?></div>
+        </div>
       </div>
     </div>
   </div>

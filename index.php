@@ -13,6 +13,7 @@ $routes = [
     'logout'      => 'auth',
     'forgot'      => 'auth',
     'reset'       => 'auth',
+    'offer'       => 'offer',
     'lang'        => 'lang',
     // signed-in
     'dashboard'   => 'dashboard',
@@ -34,6 +35,7 @@ $routes = [
     'onboarding'  => 'onboarding',
     'leave'       => 'leave',
     'attendance'  => 'attendance',
+    'salary'      => 'salary',
     'org'         => 'org',
     'chat'        => 'chat',
     'myday'       => 'myday',
@@ -47,7 +49,7 @@ $routes = [
     'reports'     => 'reports',
     'portal'      => 'portal',
 ];
-$public = ['login', 'forgot', 'reset', 'lang'];
+$public = ['login', 'forgot', 'reset', 'lang', 'offer'];
 
 $page   = preg_replace('/[^a-z_]/', '', (string)($_GET['p'] ?? 'dashboard')) ?: 'dashboard';
 $action = preg_replace('/[^a-z_]/', '', (string)($_GET['a'] ?? 'index')) ?: 'index';

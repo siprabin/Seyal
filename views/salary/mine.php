@@ -4,7 +4,8 @@
 </div>
 
 <?php if (!$current): ?>
-  <div class="card"><div class="card-body text-muted"><i class="bi bi-info-circle"></i> <?= e(t('Your salary has not been added yet. HR adds it when you join.')) ?></div></div>
+  <div class="card mb-3"><div class="card-body text-muted"><i class="bi bi-info-circle"></i> <?= e(t('Your salary has not been added yet. HR adds it when you join.')) ?></div></div>
+  <?php if ($payslips): ?><div class="row"><div class="col-lg-5"><?php require APP_ROOT . '/views/salary/_payslips.php'; ?></div></div><?php endif; ?>
 <?php else: ?>
 <div class="row g-3">
   <div class="col-lg-7">
@@ -18,10 +19,7 @@
     </div>
   </div>
   <div class="col-lg-5">
-    <div class="card mb-3">
-      <div class="card-header fw-semibold"><i class="bi bi-file-earmark-text"></i> <?= e(t('Payslips')) ?></div>
-      <div class="card-body small text-muted"><?= e(t('Your payslips will appear here to view and download once payroll is run each month.')) ?></div>
-    </div>
+    <?php require APP_ROOT . '/views/salary/_payslips.php'; ?>
     <?php if ($offer): ?>
       <div class="card mb-3">
         <div class="card-body d-flex align-items-center gap-2">

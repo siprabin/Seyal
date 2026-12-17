@@ -26,6 +26,19 @@ $runOr404 = function (?int $id): array {
     return $run;
 };
 $back = fn(array $run) => url('payroll', ['a' => 'run', 'id' => $run['id']]);
+$flashPublish = function (array $res): void {
+    [$sent, $failed] = $res;
+    if (!mail_configured() || setting('payslip_email', '1') !== '1') {
+        flash('info', t('Payslips are published under My salary. No emails were sent (email is off or not set up).'));
+        return;
+    }
+    if ($sent || !$failed) {
+        flash('success', t('Payslips are published. :n people were emailed.', ['n' => $sent]));
+    }
+    if ($failed) {
+        flash('warning', t('Emails to :n people could not be sent. Try "Email payslips" again later.', ['n' => $failed]));
+    }
+};
 
 switch ($action) {
     case 'index':
@@ -37,7 +50,10 @@ switch ($action) {
             $totals[(int)$r['id']] = payroll_totals(payroll_items((int)$r['id']));
         }
         audit('payroll', null, t('Payroll'), 'view');
-        render('payroll/index', ['pageTitle' => t('Payroll'), 'runs' => $runs, 'suggest' => $suggest, 'totals' => $totals]);
+        $yearPeople = rows("SELECT DISTINCT u.id, u.name FROM payroll_items i JOIN payroll_runs r ON r.id = i.run_id JOIN users u ON u.id = i.user_id
+                            WHERE r.status = 'locked' ORDER BY u.name");
+        render('payroll/index', ['pageTitle' => t('Payroll'), 'runs' => $runs, 'suggest' => $suggest, 'totals' => $totals,
+            'years' => fy_years(), 'yearPeople' => $yearPeople]);
         break;
 
     case 'start':
@@ -199,8 +215,10 @@ switch ($action) {
             update('payroll_runs', ['status' => 'locked', 'locked_by' => uid(), 'locked_at' => now()], ['id' => $run['id']]);
             audit('payroll', (int)$run['id'], $label, 'lock');
             flash('success', t('Payroll for :month is locked. Income tax for the next months counts what was paid in it.', ['month' => $label]));
+            $flashPublish(payslips_publish(payroll_run((int)$run['id'])));
         } else {
-            if ($run['status'] !== 'draft') {
+            // A corrected payroll was locked before: it stays, so its history and payslips are kept.
+            if ($run['status'] !== 'draft' || (int)$run['revision'] > 0) {
                 abort(403);
             }
             q('DELETE FROM payroll_runs WHERE id = ?', [$run['id']]);
@@ -327,6 +345,82 @@ switch ($action) {
                      t('Other deductions'), t('Net pay'), t('Employer PF'), t('PF admin and EDLI'), t('Employer ESI'), t('Cost to company')]), $out);
         }
         break;
+
+    case 'email':
+        $manageOnly();
+        $run = $runOr404(input_int('id'));
+        if (!is_post() || $run['status'] !== 'locked') {
+            abort(403);
+        }
+        $res = payslips_publish($run);
+        audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'email', $res[0] . ' sent');
+        $flashPublish($res);
+        redirect($back($run));
+
+    case 'unlock':
+        $manageOnly();
+        $run = $runOr404(input_int('id'));
+        if (!is_post()) {
+            abort(405);
+        }
+        if (!payroll_can_unlock($run)) {
+            flash('danger', t('Only the latest locked payroll can be unlocked, and only while no later month is approved.'));
+            redirect($back($run));
+        }
+        $reason = mb_substr(trim((string)input('reason', '')), 0, 255);
+        if ($reason === '') {
+            flash('danger', t('Please say why the payroll is being corrected.'));
+            redirect($back($run));
+        }
+        payroll_unlock($run, $reason);
+        audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'unlock', $reason);
+        flash('success', t('Payroll for :month is a draft again. Correct it, then approve and lock it; people whose pay changes get a revised payslip.', ['month' => payroll_month_label($run['month'])]));
+        redirect($back($run));
+
+    case 'payslip':
+        $item = payroll_item((int)input_int('id'));
+        if (!$item) {
+            abort(404);
+        }
+        $run = payroll_run((int)$item['run_id']);
+        audit('payroll', (int)$run['id'], $item['name'] . ' — ' . payroll_month_label($run['month']), 'view', 'Payslip');
+        render('payroll/payslip', ['ps' => payslip_data($item, $run), 'back' => url('payroll', ['a' => 'item', 'id' => $item['id']])], false);
+        break;
+
+    case 'statement':
+        $uid = (int)input_int('user');
+        $person = $uid ? row('SELECT id, name FROM users WHERE id = ?', [$uid]) : null;
+        if (!$person) {
+            abort(404);
+        }
+        $years = fy_years($uid);
+        $fy = (int)(input_int('fy') ?: ($years[0] ?? fy_of(today())));
+        audit('payroll', null, $person['name'] . ' — ' . fy_label($fy), 'view', 'Salary statement');
+        render('payroll/statement', ['st' => salary_statement($uid, $fy), 'years' => $years,
+            'yearUrl' => fn(int $y) => url('payroll', ['a' => 'statement', 'user' => $uid, 'fy' => $y]), 'back' => url('payroll')], false);
+        break;
+
+    case 'form_sixteen':
+        $fy = (int)input_int('fy');
+        if (!$fy) {
+            abort(404);
+        }
+        $months = fy_months($fy);
+        $rules = salary_rules(date('Y-m-t', strtotime(end($months) . '-01')));
+        $out = [];
+        foreach (rows("SELECT DISTINCT i.user_id, u.name, e.employee_code FROM payroll_items i JOIN payroll_runs r ON r.id = i.run_id JOIN users u ON u.id = i.user_id
+                       LEFT JOIN hr_employment e ON e.user_id = i.user_id WHERE r.status = 'locked' AND r.month BETWEEN ? AND ? ORDER BY u.name",
+            [$months[0], end($months)]) as $p) {
+            $f = form16_figures(fy_items((int)$p['user_id'], $fy), $rules);
+            $pan = strtoupper(trim((string)(hr_values((int)$p['user_id'])['pan'] ?? '')));
+            $out[] = [$p['name'], (string)$p['employee_code'], $pan, tax_regimes()[$f['regime']] ?? $f['regime'], $f['months'],
+                $f['gross'], $f['exempt'], $f['taxable_salary'], $f['std'], $f['pt'], $f['other_income'], $f['deductions'],
+                $f['taxable_income'], $f['tax'], $f['tds'], $f['tax'] - $f['tds']];
+        }
+        audit('payroll', null, fy_label($fy), 'export', 'form16');
+        export_xlsx('form16-part-b-' . fy_label($fy), t('Form 16 Part B'), [t('Name'), t('Employee ID'), t('PAN'), t('Tax regime'), t('Months paid'),
+            t('Gross salary'), t('Not taxable'), t('Taxable salary'), t('Standard deduction'), t('Professional tax'), t('Other income'),
+            t('Declared deductions'), t('Taxable income'), t('Tax on income'), t('Income tax deducted'), t('Balance tax')], $out);
 
     case 'rules':
         if (is_post()) {

@@ -71,8 +71,23 @@ if (hr_ready() && ($case = onboarding_open_case(uid()))) {
     ];
 }
 
+// My pay and leave: next payday (for people on payroll), the latest payslip, and leave balances.
+$myPay = null;
+if (hr_ready()) {
+    $emp = hr_employment(uid());
+    // On payroll unless switched off (as payroll counts it), still employed, and with a salary.
+    $onPayroll = (string)($emp['on_payroll'] ?? '1') !== '0' && (empty($emp['exit_date']) || $emp['exit_date'] >= today()) && salary_current(uid());
+    $latest = payslips_for(uid(), 1)[0] ?? null;
+    $leave = daylog_enabled_for(user())
+        ? array_values(array_filter(leave_balances(uid(), leave_year(today())), fn($b) => $b['has_balance'] && $b['type']['is_active']))
+        : [];
+    if ($onPayroll || $latest || $leave) {
+        $myPay = ['payday' => $onPayroll ? next_payday() : null, 'latest' => $latest, 'leave' => $leave];
+    }
+}
+
 render('dashboard/index', [
-    'myOnboarding' => $myOnboarding,
+    'myOnboarding' => $myOnboarding, 'myPay' => $myPay,
     'myDay' => $myDay, 'myDayTotals' => $myDayTotals, 'teamToday' => $teamToday,
     'pageTitle' => t('Dashboard'),
     'mine' => $mine, 'myTasks' => $myTasks, 'projects' => $projects, 'progress' => $progress,

@@ -87,6 +87,28 @@ $greet = $hour < 12 ? t('Good morning, :name', ['name' => $first]) : ($hour < 17
   <?php endif; ?>
 </div>
 
+<?php if ($myPay): ?>
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-4 py-2">
+      <?php if ($myPay['payday']): $days = (int)((strtotime($myPay['payday']) - strtotime(today())) / 86400); ?>
+        <div><div class="small text-muted"><i class="bi bi-cash-coin"></i> <?= e(t('Next payday')) ?></div>
+          <div class="fw-semibold"><?= e(fmt_date($myPay['payday'])) ?> <span class="small text-muted fw-normal"><?= e($days === 0 ? t('today') : t('in :n days', ['n' => $days])) ?></span></div></div>
+      <?php endif; ?>
+      <?php if ($myPay['latest']): ?>
+        <div><div class="small text-muted"><i class="bi bi-file-earmark-text"></i> <?= e(t('Latest payslip')) ?></div>
+          <a class="fw-semibold text-decoration-none" href="<?= e(url('salary', ['a' => 'payslip', 'id' => $myPay['latest']['id']])) ?>"><?= e(payroll_month_label($myPay['latest']['month'])) ?></a>
+          · <a class="small text-decoration-none" href="<?= e(url('salary', ['a' => 'mine'])) ?>"><?= e(t('All payslips')) ?></a></div>
+      <?php endif; ?>
+      <?php if ($myPay['leave']): ?>
+        <div><div class="small text-muted"><i class="bi bi-airplane"></i> <?= e(t('Leave balance')) ?></div>
+          <a class="text-decoration-none text-body" href="<?= e(url('leave')) ?>">
+            <?php foreach ($myPay['leave'] as $i => $b): ?><?= $i ? ' · ' : '' ?><span title="<?= e($b['type']['name']) ?>"><span class="text-muted"><?= e($b['type']['code']) ?></span> <span class="fw-semibold"><?= e(fmt_days($b['available'])) ?></span></span><?php endforeach; ?>
+          </a></div>
+      <?php endif; ?>
+    </div>
+  </div>
+<?php endif; ?>
+
 <div class="row g-3 mb-3">
   <?php foreach ([
       [t('My open tasks'), (int)$mine['open_n'], 'bi-list-check', url('mytasks'), '', ''],

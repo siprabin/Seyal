@@ -44,3 +44,34 @@
   </table>
   </div>
 </div>
+
+<?php if ($years): ?>
+  <div class="card mt-3">
+    <div class="card-header fw-semibold"><i class="bi bi-calendar3"></i> <?= e(t('Year reports')) ?></div>
+    <div class="card-body d-flex flex-wrap gap-4">
+      <form method="get" action="<?= e(url('payroll')) ?>" class="d-flex flex-wrap align-items-end gap-2">
+        <input type="hidden" name="p" value="payroll"><input type="hidden" name="a" value="statement">
+        <div>
+          <label class="form-label small" for="st-user"><?= e(t('Salary statement for')) ?></label>
+          <select class="form-select form-select-sm" id="st-user" name="user" required>
+            <?php foreach ($yearPeople as $p): ?><option value="<?= (int)$p['id'] ?>"><?= e($p['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label class="form-label small" for="st-fy"><?= e(t('Financial year')) ?></label>
+          <select class="form-select form-select-sm" id="st-fy" name="fy"><?php foreach ($years as $y): ?><option value="<?= $y ?>"><?= e(fy_label($y)) ?></option><?php endforeach; ?></select>
+        </div>
+        <button class="btn btn-sm btn-outline-primary"><?= e(t('Open')) ?></button>
+      </form>
+      <form method="get" action="<?= e(url('payroll')) ?>" class="d-flex flex-wrap align-items-end gap-2">
+        <input type="hidden" name="p" value="payroll"><input type="hidden" name="a" value="form_sixteen">
+        <div>
+          <label class="form-label small" for="f16-fy"><?= e(t('Form 16 Part B figures')) ?></label>
+          <select class="form-select form-select-sm" id="f16-fy" name="fy"><?php foreach ($years as $y): ?><option value="<?= $y ?>"><?= e(fy_label($y)) ?></option><?php endforeach; ?></select>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> <?= e(t('Excel')) ?></button>
+      </form>
+    </div>
+    <div class="card-body pt-0 small text-muted"><?= e(t('From locked payrolls only. Form 16 itself is issued from the TRACES portal; these figures help fill Part B.')) ?></div>
+  </div>
+<?php endif; ?>

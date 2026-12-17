@@ -147,6 +147,8 @@ if (is_post()) {
                 'fy_start_month'    => (string)max(1, min(12, (int)input('fy_start_month', 4))),
                 'pay_day'           => (string)max(0, min(28, (int)input('pay_day', 0))),
                 'payroll_two_person' => input('payroll_two_person') ? '1' : '0',
+                'payslip_email'      => input('payslip_email') ? '1' : '0',
+                'payslip_show_employer' => input('payslip_show_employer') ? '1' : '0',
                 'offer_signatory_name'  => mb_substr(trim((string)input('offer_signatory_name', '')), 0, 120),
                 'offer_signatory_title' => mb_substr(trim((string)input('offer_signatory_title', '')), 0, 120),
                 'offer_valid_days'      => (string)max(1, min(90, (int)input('offer_valid_days', 7))),

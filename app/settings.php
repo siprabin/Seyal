@@ -52,3 +52,18 @@ function set_setting(string $key, ?string $value): void
     q('INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', [$key, $value]);
     settings_all(true);
 }
+
+/** Save settings and log which keys changed (never the secret values). */
+function save_settings(array $values, array $secretKeys = []): void
+{
+    $u = user();
+    foreach ($values as $k => $v) {
+        $old = setting($k);
+        if ((string)$old === (string)$v) {
+            continue;
+        }
+        set_setting($k, $v);
+        $secret = in_array($k, $secretKeys, true);
+        audit_raw((int)$u['id'], $u['name'], 'settings', null, $k, 'update', 'setting', $secret ? '••••' : $old, $secret ? '••••' : $v);
+    }
+}

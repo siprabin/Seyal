@@ -11,6 +11,7 @@ $nav = [
     ['dashboard', 'bi-speedometer2', t('Dashboard'), true],
     ['overview', 'bi-activity', t('Project Pulse'), !$updatePending && ($hasTeam || can('projects.view_all') || can('reports.view'))],
     ['myday', 'bi-sunrise', t('My Day'), !$updatePending],
+    ['leave', 'bi-airplane', t('Leave'), $leaveOn = !$updatePending && daylog_enabled_for($u), $leaveOn ? leave_waiting_count() : 0],
     ['team', 'bi-people-fill', t('Team Day'), $hasTeam],
     ['mytasks', 'bi-check2-square', t('My Tasks'), true],
     ['chat', 'bi-chat-dots', t('Chat'), $chatOn = !$updatePending && chat_can_use(), $chatOn ? chat_menu_badge() : 0, 'chat'],
@@ -33,6 +34,7 @@ $peopleNav = [
     ['orgchart', 'bi-diagram-3', t('Org Chart'), can('users.view')],
     ['hr', 'bi-person-vcard', t('Employee records'), hr_can_view() && !$updatePending, hr_can_manage() && !$updatePending ? hr_pending_count() : 0],
     ['onboarding', 'bi-person-plus', t('Onboarding'), $obMenu, $obMenu ? onboarding_due_count() : 0],
+    ['attendance', 'bi-calendar-check', t('Attendance'), !$updatePending && attendance_can_view()],
     ['departments', 'bi-collection', t('Departments'), can('departments.manage')],
 ];
 $adminNav = [
@@ -97,13 +99,15 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
       <div class="topbar-title text-truncate"><?= e($pageTitle) ?></div>
       <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
         <?php if (!$updatePending && daylog_enabled_for($u)): ?>
-          <?php if (!$myDay || in_array($myDay['status'], ['missed'], true)): ?>
+          <?php if (!$myDay || $myDay['status'] === 'missed' || ($myDay['status'] === 'leave' && $myDay['leave_half'])): ?>
             <form method="post" action="<?= e(url('myday', ['a' => 'start'])) ?>" class="m-0" data-tour="day"<?= location_form_attr() ?>>
               <?= csrf_field() ?><button class="btn btn-success btn-sm text-nowrap day-pill"><i class="bi bi-play-fill"></i><span class="d-none d-sm-inline"><?= e(t('Start Day')) ?></span></button>
             </form>
           <?php elseif ($myDay['status'] === 'open'): ?>
             <a href="<?= e(url('myday')) ?>" class="btn btn-outline-success btn-sm text-nowrap day-pill" data-tour="day"><span class="pulse-dot"></span><span class="d-none d-sm-inline"><?= e(t('Working since :time', ['time' => fmt_time($myDay['started_at'])])) ?></span></a>
-          <?php elseif ($myDay['status'] !== 'leave'): ?>
+          <?php elseif ($myDay['status'] === 'leave'): ?>
+            <a href="<?= e(url('leave')) ?>" class="btn btn-outline-secondary btn-sm text-nowrap day-pill" data-tour="day"><i class="bi bi-airplane"></i><span class="d-none d-sm-inline"><?= e(t('On leave today')) ?></span></a>
+          <?php else: ?>
             <a href="<?= e(url('myday')) ?>" class="btn btn-outline-secondary btn-sm text-nowrap day-pill" data-tour="day"><i class="bi bi-check-circle-fill text-success"></i><span class="d-none d-sm-inline"><?= e(t('Day closed')) ?></span></a>
           <?php endif; ?>
         <?php endif; ?>

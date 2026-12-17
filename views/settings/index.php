@@ -124,7 +124,6 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
 
 <?php elseif ($tab === 'daily'):
   $roles = daylog_roles();
-  $wdays = array_map('intval', explode(',', (string)setting('working_days', '1,2,3,4,5,6')));
   $cronPath = str_replace('\\', '/', APP_ROOT) . '/cron.php';
   $cronUrl = base_url() . '/cron.php?key=' . setting('cron_key', '');
   $isWin = DIRECTORY_SEPARATOR === '\\';
@@ -135,24 +134,14 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
     <div class="card h-100">
       <div class="card-header"><?= e(t('Who logs their day')) ?></div>
       <div class="card-body">
-        <p class="small text-muted"><?= e(t('People in these roles get reminders, appear in digests, and are flagged when they do not start their day. Anyone can still use My Day.')) ?></p>
+        <p class="small text-muted"><?= e(t('People in these roles log their work on My Day and appear in the manager digest. Anyone can still use My Day.')) ?></p>
         <?php foreach ([ROLE_SENIOR, ROLE_DEPT_HEAD, ROLE_MANAGER, ROLE_MEMBER] as $r): ?>
           <div class="form-check"><input class="form-check-input" type="checkbox" name="daylog_roles[]" value="<?= e($r) ?>" id="dr_<?= e($r) ?>"<?= checked(in_array($r, $roles, true)) ?>>
             <label class="form-check-label" for="dr_<?= e($r) ?>"><?= e(role_label($r)) ?></label></div>
         <?php endforeach; ?>
         <hr>
-        <div class="form-label"><?= e(t('Working days')) ?></div>
-        <div class="d-flex flex-wrap gap-1">
-          <?php foreach ([1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'] as $n => $dname): ?>
-            <input type="checkbox" class="btn-check" name="working_days[]" value="<?= $n ?>" id="wd<?= $n ?>"<?= checked(in_array($n, $wdays, true)) ?>>
-            <label class="btn btn-sm btn-outline-primary" for="wd<?= $n ?>"><?= e(t($dname)) ?></label>
-          <?php endforeach; ?>
-        </div>
-        <div class="mt-3">
-          <label class="form-label" for="holidays"><?= e(t('Holidays')) ?></label>
-          <textarea class="form-control font-monospace small" id="holidays" name="holidays" rows="5" placeholder="2027-01-15 Pongal&#10;2027-01-26 Republic Day"><?= e(setting('holidays', '')) ?></textarea>
-          <div class="form-text"><?= e(t('One per line: date (YYYY-MM-DD) then an optional name. No reminders or missed-day flags on these dates.')) ?></div>
-        </div>
+        <p class="small mb-0"><i class="bi bi-calendar-check"></i> <?= e(t('Working days, holidays, late start and who is marked "Not started" are set under People → Attendance → Settings.')) ?>
+          <a href="<?= e(url('attendance', ['a' => 'settings'])) ?>"><?= e(t('Attendance settings')) ?></a> · <a href="<?= e(url('attendance', ['a' => 'holidays'])) ?>"><?= e(t('Holidays')) ?></a></p>
       </div>
     </div>
   </div>
@@ -161,7 +150,7 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
       <div class="card-header"><?= e(t('Times')) ?></div>
       <div class="card-body row g-3">
         <?php foreach ([
-            'remind_start_time' => [t('"Start your day" reminder after'), '11:00', t('Also the cut-off for "late start".')],
+            'remind_start_time' => [t('"Start your day" reminder after'), '11:00', ''],
             'remind_close_time' => [t('"Close your day" reminder after'), '19:00', ''],
             'digest_time'       => [t('Manager digest sent at'), '19:30', ''],
             'auto_close_time'   => [t('Auto-close open days at'), '23:30', t('Open days are closed and flagged.')],

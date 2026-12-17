@@ -53,19 +53,19 @@ function tour_steps(): array
  * "What's new" announcement shown once after an update (views/partials/whats_new.php).
  * Change WHATS_NEW to a new key (and the partial's text) to announce the next feature.
  */
-const WHATS_NEW = 'chat';
+const WHATS_NEW = 'leave';
 
 /** Can the signed-in person see the current announcement at all (also from the ? menu)? */
 function whats_new_available(): bool
 {
-    return user() !== null && array_key_exists('news_seen', user()) && chat_can_use();
+    return user() !== null && array_key_exists('news_seen', user()) && daylog_enabled_for(user());
 }
 
 /** Open it by itself: not seen yet, and not while the first-login tour (which covers it) is about to run. */
 function whats_new_autoshow(): bool
 {
-    // Not on the chat page itself: they have found it already (it still opens on their next page).
-    return whats_new_available() && user()['news_seen'] !== WHATS_NEW && !tour_should_autostart() && ($_GET['p'] ?? '') !== 'chat';
+    // Not on the leave page itself: they have found it already (it still opens on their next page).
+    return whats_new_available() && user()['news_seen'] !== WHATS_NEW && !tour_should_autostart() && ($_GET['p'] ?? '') !== 'leave';
 }
 
 /** Settings for tour.js: the steps, button labels, whether to start now, and where to report "seen". */

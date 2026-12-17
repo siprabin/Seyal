@@ -43,7 +43,7 @@ $jsText = [
     <?php endif; ?>
     <?php if ($canLeave): ?>
       <form method="post" action="<?= e(url('chat', ['a' => 'leave', 'c' => $c['id']])) ?>" class="m-0" data-confirm="<?= e(t('Leave this conversation?')) ?>"><?= csrf_field() ?>
-        <button class="btn btn-sm btn-outline-secondary" title="<?= e(t('Leave')) ?>" aria-label="<?= e(t('Leave')) ?>"><i class="bi bi-box-arrow-right"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" title="<?= e(t('Leave this chat')) ?>" aria-label="<?= e(t('Leave this chat')) ?>"><i class="bi bi-box-arrow-right"></i></button>
       </form>
     <?php endif; ?>
   </div>

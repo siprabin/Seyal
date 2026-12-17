@@ -301,7 +301,7 @@ function person_metrics(int $userId, string $from, string $to): array
                 SUM(status = 'auto_closed') AS auto_closed,
                 SUM(started_at IS NOT NULL AND TIME(started_at) > ?) AS late
          FROM work_days WHERE user_id = ? AND work_date BETWEEN ? AND ?",
-        [time_setting('remind_start_time', '11:00') . ':00', $userId, $from, $to]
+        [late_after_time() . ':00', $userId, $from, $to]
     );
     $reviews = row('SELECT COUNT(*) AS n, AVG(rating) AS avg_rating FROM weekly_reviews WHERE user_id = ? AND week_start BETWEEN ? AND ?', [$userId, week_start($from), $to]);
     $rated = count($ratings);

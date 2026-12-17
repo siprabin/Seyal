@@ -25,8 +25,8 @@ switch ($action) {
         if (array_key_exists('news_seen', user())) {
             update('users', ['news_seen' => WHATS_NEW], ['id' => uid()]);
         }
-        if (input('go') === 'chat') {
-            redirect(url('chat'));
+        if (in_array(input('go'), ['chat', 'leave'], true)) {
+            redirect(url((string)input('go')));
         }
         if (is_ajax()) {
             json_out(['ok' => true]);

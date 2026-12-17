@@ -37,6 +37,16 @@ function run_scheduled_tasks(int $budget = 60): array
             }
         }
 
+        // Leave credits (yearly quotas, monthly credits, carry forward): once per day.
+        try {
+            if ($n = leave_accrue_all()) {
+                $log[] = "Leave credits checked for $n person(s).";
+            }
+        } catch (Throwable $e) {
+            $log[] = 'Leave credits FAILED: ' . $e->getMessage();
+            error_log('Leave accrual failed: ' . $e->getMessage());
+        }
+
         // Nightly backup: once per day, after 01:00.
         if (setting('auto_backup', '1') === '1' && $now >= '01:00' && setting('last_auto_backup') !== $today) {
             try {
@@ -55,12 +65,14 @@ function run_scheduled_tasks(int $budget = 60): array
             return $log;
         }
         $remindersOn = setting('reminders_enabled', '1') === '1' && mail_configured();
+        // Start / close reminders go to everyone whose attendance is tracked; digests stay with the work-log roles.
         $people = daylog_required_users();
+        $tracked = attendance_users($today);
 
-        // 3. Start reminder
+        // 3. Start reminder (people on leave today already have a row, so they are skipped)
         if ($remindersOn && $now >= time_setting('remind_start_time', '11:00')) {
             $started = array_map('intval', q('SELECT user_id FROM work_days WHERE work_date = ?', [$today])->fetchAll(PDO::FETCH_COLUMN));
-            foreach ($people as $p) {
+            foreach ($tracked as $p) {
                 if ($sent >= $budget) {
                     break;
                 }
@@ -75,7 +87,7 @@ function run_scheduled_tasks(int $budget = 60): array
         // 4. Close reminder
         if ($remindersOn && $now >= time_setting('remind_close_time', '19:00')) {
             $open = array_map('intval', q("SELECT user_id FROM work_days WHERE work_date = ? AND status = 'open'", [$today])->fetchAll(PDO::FETCH_COLUMN));
-            foreach ($people as $p) {
+            foreach ($tracked as $p) {
                 if ($sent >= $budget) {
                     break;
                 }

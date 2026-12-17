@@ -119,6 +119,49 @@ $post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
       </div>
     </div>
 
+    <?php if ($checklists || $manage): $kinds = onboarding_kinds(); ?>
+      <div class="card mb-3" id="checklists">
+        <div class="card-header"><i class="bi bi-list-check me-1"></i> <?= e(t('Onboarding and exit')) ?></div>
+        <?php if ($checklists): ?>
+          <ul class="list-group list-group-flush small">
+            <?php foreach ($checklists as $c): $cp = $c['total'] ? (int)floor($c['done'] * 100 / $c['total']) : 100; ?>
+              <li class="list-group-item">
+                <div class="d-flex align-items-center gap-2">
+                  <a href="<?= e(url('onboarding', ['a' => 'view', 'id' => $c['id']])) ?>" class="fw-semibold text-decoration-none"><?= e($kinds[$c['kind']]) ?></a>
+                  <span class="text-muted"><?= e(fmt_date($c['start_date'])) ?></span>
+                  <span class="ms-auto"><?= onboarding_status_badge($c['status']) ?></span>
+                </div>
+                <?php if ($c['status'] === 'open'): ?><div class="mt-1"><?= progress_bar($cp) ?></div><?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <?php if ($manage):
+            $openKinds = array_column(array_filter($checklists, fn($c) => $c['status'] === 'open'), 'kind');
+            foreach (['onboarding', 'offboarding'] as $k):
+                if (in_array($k, $openKinds, true)) { continue; }
+                $tpls = onboarding_templates($k);
+                if (!$tpls) { continue; }
+                $isExitK = $k === 'offboarding';
+                $date = $isExitK ? ($employment['exit_date'] ?? '') : ($employment['joining_date'] ?? ''); ?>
+          <details class="card-body border-top py-2">
+            <summary class="small"><i class="bi bi-plus-lg"></i> <?= e($isExitK ? t('Start exit checklist') : t('Start onboarding checklist')) ?></summary>
+            <form method="post" action="<?= e(url('onboarding', ['a' => 'start'])) ?>" class="mt-2 d-grid gap-2">
+              <?= csrf_field() ?>
+              <input type="hidden" name="user_id" value="<?= $pid ?>"><input type="hidden" name="kind" value="<?= $k ?>">
+              <label class="form-label small mb-0" for="sd_<?= $k ?>"><?= e($isExitK ? t('Last working day') : t('Date of joining')) ?></label>
+              <input type="date" class="form-control form-control-sm" id="sd_<?= $k ?>" name="start_date" value="<?= e((string)$date) ?>" required>
+              <label class="form-label small mb-0" for="tp_<?= $k ?>"><?= e(t('Checklist')) ?></label>
+              <select class="form-select form-select-sm" id="tp_<?= $k ?>" name="template_id">
+                <?php foreach ($tpls as $tp): ?><option value="<?= (int)$tp['id'] ?>"><?= e($tp['name']) ?></option><?php endforeach; ?>
+              </select>
+              <button class="btn btn-sm <?= $isExitK ? 'btn-outline-danger' : 'btn-outline-primary' ?>"><?= e(t('Start')) ?></button>
+            </form>
+          </details>
+        <?php endforeach; endif; ?>
+      </div>
+    <?php endif; ?>
+
     <?php if ($manage): ?>
       <div class="card mb-3">
         <div class="card-header"><i class="bi bi-person-check me-1"></i> <?= e(t('HR actions')) ?></div>

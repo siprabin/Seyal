@@ -401,6 +401,7 @@ function hr_set_profile(int $userId, array $data): void
          ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(fn($c) => "$c = VALUES($c)", $cols)),
         array_merge([$userId], array_values($data))
     );
+    onboarding_sync($userId); // "send details" and "verify" checklist steps
 }
 
 /** Fields the current viewer may edit for this person. */

@@ -15,6 +15,7 @@ $sections = [
     'managers'  => 'For managers',
     'perf'      => 'Performance and appraisals',
     'hr'        => 'Your employee details (HR)',
+    'onboarding' => 'Onboarding and exit checklists',
     'reports'   => 'Reports and exports',
     'clients'   => 'Clients and the client portal',
     'admin'     => 'For administrators',
@@ -138,6 +139,24 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li>People with payroll access see <strong>HR &amp; Payroll settings</strong> on the Employee records page: the registered company name, address and logo for payslips, company PAN, TAN, PF and ESI codes, the default professional tax state, the financial year and the pay day.</li>
   <li><strong>Export to Excel</strong> gives every detail in full, for payroll or PF filing. Keep that file safe and delete it when done; each export is recorded in the audit log.</li>
   <li>Personal, ID, bank and other details are stored encrypted with the <code>app_key</code> in <code>config/config.php</code>. <strong>Keep a safe copy of that file</strong>: without it, the details and documents cannot be read, even from a backup.</li>
+</ul>
+
+<h2 id="onboarding">Onboarding and exit checklists</h2>
+<p>When someone joins, HR adds them as a <strong>new joiner</strong>. Seyal creates their login, records their employment details and starts an <strong>onboarding checklist</strong>: the steps for the new person, their manager, HR and IT, each with a due date counted from the joining date.</p>
+<h3>If you are new</h3>
+<ol>
+  <li>Open the <strong>Welcome</strong> email and click <strong>Set your password</strong>. The link works for 3 days; if it has expired, ask HR for a new one.</li>
+  <li>Log in with your work email. The dashboard shows your onboarding progress and your next steps; your name at the top right → <strong>My onboarding</strong> opens the whole checklist.</li>
+  <li>Some steps tick themselves: <em>Fill in your employee details</em> is done when you send them to HR, and upload steps are done when the document is uploaded on <strong>My employee details</strong>. Policy steps ask you to read the text and click <strong>Accept</strong>.</li>
+</ol>
+<h3>For managers <?= $who('Manager') ?></h3>
+<p>You get an email when someone joins or leaves your team, listing your steps. They also appear under <strong>People → Onboarding</strong>; tick each one when done. The red number next to Onboarding counts steps due today or earlier.</p>
+<h3>For HR <?= $who('HR') ?></h3>
+<ul>
+  <li><strong>People → Onboarding → New joiner</strong> (also on Employee records): name, work email, role, department, manager, joining date and employment details, the checklist to use, and whether to email the invite now. If email is not set up, or sending fails, you get a <strong>link to copy</strong> and send another way. On the checklist page you can send a new invite at any time; a new link replaces the old one.</li>
+  <li>A checklist shows every step by owner. HR can tick any step for someone (for example a policy signed on paper), add a one-off step, remove a step or cancel the whole checklist. IT steps can be ticked by HR or by anyone who manages Settings.</li>
+  <li><strong>Exit checklist:</strong> enter a <em>Last working day</em> in the person's Employment details and the exit checklist starts by itself (handover, exit interview, collecting equipment, removing access, relieving letter and final settlement). You can also start either checklist from the <em>Onboarding and exit</em> box on an employee record.</li>
+  <li><strong>Checklist templates</strong> sets the steps. For each step choose who does it, how it gets done (ticked, details sent, details verified, a document uploaded, or read and accepted) and the day it is due: a negative number means before the joining date or last working day. Changing a template does not change checklists already started.</li>
 </ul>
 
 <h2 id="reports">Reports and exports</h2>

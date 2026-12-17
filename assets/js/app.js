@@ -17,6 +17,25 @@
     }
   });
 
+  // Copy a field's text: <button data-copy="#fieldId" data-copied="Copied">
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-copy]');
+    if (!btn) return;
+    var field = document.querySelector(btn.getAttribute('data-copy'));
+    if (!field) return;
+    var done = function () {
+      var label = btn.getAttribute('data-copied');
+      if (label) { btn.textContent = label; }
+    };
+    field.select();
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(field.value).then(done, function () { document.execCommand('copy'); done(); });
+    } else {
+      document.execCommand('copy');
+      done();
+    }
+  });
+
   // Auto-submit filter forms when a select changes: <form class="js-autosubmit">
   document.querySelectorAll('form.js-autosubmit select, form.js-autosubmit input[type=checkbox]').forEach(function (el) {
     el.addEventListener('change', function () { el.form.submit(); });

@@ -391,6 +391,17 @@
       });
     }
   });
+  // Payroll adjustments: deductions are never taxable, and suggest deduction names.
+  document.querySelectorAll('[data-adj-row]').forEach(function (row) {
+    var kind = row.querySelector('[data-adj-kind]');
+    var tax = row.querySelector('[data-adj-taxable]');
+    var label = row.querySelector('input[list]');
+    if (!kind) { return; }
+    kind.addEventListener('change', function () {
+      if (tax) { tax.hidden = kind.value === 'deduction'; }
+      if (label) { label.setAttribute('list', 'adj-' + kind.value); }
+    });
+  });
   // New joiner form: gross, take-home and CTC for the salary entered.
   document.querySelectorAll('[data-salary-quote]').forEach(function (box) {
     var form = box.closest('form');

@@ -91,7 +91,9 @@ function tax_regimes(): array
  * EDLI is worked out on the wage up to its ceiling; PF admin charges on the PF wage.
  * Slabs are [from, rate %]: income above "from" is taxed at that rate up to the next slab.
  * PT slabs are [minimum wage, tax]: the highest slab whose minimum is reached applies;
- * basis "month" uses the monthly gross, "half_year" uses 6 × monthly gross and spreads the tax over 6 months.
+ * basis "month" uses the monthly gross, "half_year" uses 6 × monthly gross and spreads the tax over 6 months;
+ * "feb" (optional) is the tax for February instead (Karnataka: 300, so the year adds up to 2,500).
+ * These are the fallback: the dated versions in the statutory_rules table (Payroll → Statutory rules) win.
  */
 function salary_default_rules(): array
 {
@@ -101,7 +103,7 @@ function salary_default_rules(): array
         'esi' => ['employee' => 0.75, 'employer' => 3.25, 'limit' => 21000.0],
         'ctc' => ['pf_charges' => true, 'gratuity' => true, 'gratuity_rate' => 4.81],
         'pt'  => [
-            'KA' => ['basis' => 'month', 'slabs' => [[0, 0], [25000, 200]]],
+            'KA' => ['basis' => 'month', 'slabs' => [[0, 0], [25000, 200]], 'feb' => 300],
             'TN' => ['basis' => 'half_year', 'slabs' => [[0, 0], [21001, 180], [30001, 425], [45001, 930], [60001, 1025], [75001, 1250]]],
         ],
         'tax' => [
@@ -120,10 +122,69 @@ function salary_default_rules(): array
     ];
 }
 
-/** The rules in use, with the company's choices: PF on the capped or full wage, and what the CTC includes. */
-function salary_rules(): array
+/** Dated statutory rule versions, newest first ([] before migration 017). */
+function statutory_versions(bool $refresh = false): array
+{
+    static $cache = null;
+    if ($cache === null || $refresh) {
+        try {
+            $cache = rows('SELECT s.*, u.name AS created_by_name FROM statutory_rules s LEFT JOIN users u ON u.id = s.created_by ORDER BY s.effective_from DESC');
+        } catch (PDOException $e) {
+            $cache = [];
+        }
+        foreach ($cache as &$v) {
+            $d = json_decode((string)$v['data'], true);
+            $v['rules'] = is_array($d) ? $d : [];
+        }
+        unset($v);
+    }
+    return $cache;
+}
+
+/** The version in force on a date, or null. */
+function statutory_version_on(string $date): ?array
+{
+    foreach (statutory_versions() as $v) {
+        if ($v['effective_from'] <= $date) {
+            return $v;
+        }
+    }
+    return null;
+}
+
+/** Default rules with a version's sections laid over them (each section replaced whole: pf, esi, pt, tax by regime). */
+function statutory_apply(array $base, array $over): array
+{
+    foreach (['pf', 'esi'] as $k) {
+        if (isset($over[$k]) && is_array($over[$k])) {
+            $base[$k] = array_replace($base[$k], $over[$k]);
+        }
+    }
+    if (isset($over['pt']) && is_array($over['pt'])) {
+        $base['pt'] = $over['pt'];
+    }
+    foreach (['new', 'old'] as $k) {
+        if (isset($over['tax'][$k]) && is_array($over['tax'][$k])) {
+            $base['tax'][$k] = array_replace($base['tax'][$k], $over['tax'][$k]);
+        }
+    }
+    if (isset($over['tax']['cess'])) {
+        $base['tax']['cess'] = (float)$over['tax']['cess'];
+    }
+    return $base;
+}
+
+/**
+ * The rules in use on a date (default today): the statutory version in force then, with the company's
+ * choices: PF on the capped or full wage, and what the CTC includes.
+ */
+function salary_rules(?string $date = null): array
 {
     $r = salary_default_rules();
+    $v = statutory_version_on($date ?? today());
+    if ($v) {
+        $r = statutory_apply($r, $v['rules']);
+    }
     $r['pf']['capped'] = setting('pf_wage_capped', '1') === '1';
     $r['ctc']['pf_charges'] = setting('ctc_pf_charges', '1') === '1';
     $r['ctc']['gratuity'] = setting('ctc_gratuity', '1') === '1';
@@ -131,8 +192,8 @@ function salary_rules(): array
     return $r;
 }
 
-/** Professional tax for one month. */
-function salary_pt(string $state, float $gross, array $rules): float
+/** Professional tax for one month ($month 1-12 when known, for a different February amount). */
+function salary_pt(string $state, float $gross, array $rules, int $month = 0): float
 {
     $cfg = $rules['pt'][$state] ?? null;
     if (!$cfg || $gross <= 0) {
@@ -144,6 +205,9 @@ function salary_pt(string $state, float $gross, array $rules): float
         if ($basis >= $min) {
             $tax = (float)$amount;
         }
+    }
+    if ($month === 2 && $tax > 0 && isset($cfg['feb'])) {
+        return (float)$cfg['feb'];
     }
     return $cfg['basis'] === 'half_year' ? round($tax / 6) : $tax;
 }
@@ -221,12 +285,14 @@ function salary_compute(array $lines, array $who, array $rules): array
     $pfCharges = !empty($rules['ctc']['pf_charges']);
     $edli = $pfOn && $pfCharges ? round(min($pfBase, $pf['edli_ceiling']) * $pf['edli'] / 100) : 0.0;
     $admin = $pfOn && $pfCharges ? round($pfBase * $pf['admin'] / 100) : 0.0;
-    $esiOn = !empty($who['esi']) && $esiWage > 0 && $esiWage <= $rules['esi']['limit'];
+    // ESI is due on the rate of wages: in payroll, a short month (joining, unpaid days) does not make it due.
+    $esiRate = (float)($who['esi_rate_wage'] ?? $esiWage);
+    $esiOn = !empty($who['esi']) && $esiWage > 0 && $esiRate <= $rules['esi']['limit'];
     $esiEe = $esiOn ? ceil($esiWage * $rules['esi']['employee'] / 100) : 0.0;
     $esiEr = $esiOn ? ceil($esiWage * $rules['esi']['employer'] / 100) : 0.0;
     // Gratuity is on Basic (and DA): the PF wage before any ceiling.
     $gratuity = !empty($rules['ctc']['gratuity']) ? round($pfWage * $rules['ctc']['gratuity_rate'] / 100) : 0.0;
-    $pt = salary_pt((string)($who['pt_state'] ?? ''), $gross, $rules);
+    $pt = salary_pt((string)($who['pt_state'] ?? ''), $gross, $rules, (int)($who['pt_month'] ?? 0));
 
     $regime = ($who['regime'] ?? 'new') === 'old' ? 'old' : 'new';
     $tr = $rules['tax'][$regime];

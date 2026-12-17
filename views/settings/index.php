@@ -374,7 +374,7 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="payroll_two_person" name="payroll_two_person" value="1"<?= checked(setting('payroll_two_person', '0') === '1') ?>>
             <label class="form-check-label" for="payroll_two_person"><?= e(t('A second person must approve each payroll run before it is locked')) ?></label></div>
         </div>
-        <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Payroll runs and payslips come in the next update.')) ?></p>
+        <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Payslips for employees come in the next update.')) ?></p>
       </div>
     </div>
   </div>

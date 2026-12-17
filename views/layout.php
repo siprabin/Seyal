@@ -36,6 +36,7 @@ $peopleNav = [
     ['onboarding', 'bi-person-plus', t('Onboarding'), $obMenu, $obMenu ? onboarding_due_count() : 0],
     ['attendance', 'bi-calendar-check', t('Attendance'), !$updatePending && attendance_can_view()],
     ['salary', 'bi-cash-stack', t('Salaries'), !$updatePending && hr_ready() && salary_can_view()],
+    ['payroll', 'bi-receipt', t('Payroll'), !$updatePending && hr_ready() && payroll_can_view()],
     ['departments', 'bi-collection', t('Departments'), can('departments.manage')],
 ];
 $adminNav = [

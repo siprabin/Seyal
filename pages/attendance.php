@@ -160,6 +160,13 @@ switch ($action) {
             audit('attendance', null, $month, 'lock');
             flash('success', t('Attendance for :month is locked.', ['month' => att_month_label($month)]));
         } else {
+            $payStatus = val("SELECT status FROM payroll_runs WHERE month = ? AND status <> 'draft'", [$month]);
+            if ($payStatus) {
+                flash('danger', $payStatus === 'locked'
+                    ? t('The payroll for :month is locked, so its attendance stays locked.', ['month' => att_month_label($month)])
+                    : t('The payroll for :month is approved. Move it back to draft first.', ['month' => att_month_label($month)]));
+                redirect($back);
+            }
             q('DELETE FROM attendance_locks WHERE month = ?', [$month]);
             audit('attendance', null, $month, 'unlock', trim((string)input('reason', '')) ?: null);
             flash('success', t('Attendance for :month is unlocked. Lock it again when you are done.', ['month' => att_month_label($month)]));

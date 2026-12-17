@@ -1,0 +1,440 @@
+<?php
+/**
+ * Payroll: monthly runs (draft → approved → locked), each person's pay with adjustments, exports for the
+ * bank and the statutory returns, and the statutory rules by date. Viewing needs payroll view access;
+ * changing anything needs payroll manage access. Views and exports are recorded in the audit log.
+ */
+declare(strict_types=1);
+
+if (!payroll_can_view()) {
+    abort(403);
+}
+if (!hr_ready()) {
+    abort(500, t('Employee details need an app_key in config.php. Please ask your administrator.'));
+}
+
+$manageOnly = function (): void {
+    if (!payroll_can_manage()) {
+        abort(403);
+    }
+};
+$runOr404 = function (?int $id): array {
+    $run = $id ? payroll_run($id) : null;
+    if (!$run) {
+        abort(404);
+    }
+    return $run;
+};
+$back = fn(array $run) => url('payroll', ['a' => 'run', 'id' => $run['id']]);
+
+switch ($action) {
+    case 'index':
+        $runs = payroll_runs();
+        $latest = $runs[0]['month'] ?? null;
+        $suggest = $latest ? date('Y-m', strtotime($latest . '-01 +1 month')) : date('Y-m', strtotime(date('Y-m-01') . ' -1 month'));
+        $totals = [];
+        foreach ($runs as $r) {
+            $totals[(int)$r['id']] = payroll_totals(payroll_items((int)$r['id']));
+        }
+        audit('payroll', null, t('Payroll'), 'view');
+        render('payroll/index', ['pageTitle' => t('Payroll'), 'runs' => $runs, 'suggest' => $suggest, 'totals' => $totals]);
+        break;
+
+    case 'start':
+        $manageOnly();
+        if (!is_post()) {
+            abort(405);
+        }
+        $month = (string)input('month', '');
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            flash('danger', t('Please choose a month.'));
+            redirect(url('payroll'));
+        }
+        if ($id = val('SELECT id FROM payroll_runs WHERE month = ?', [$month])) {
+            flash('info', t('There is already a payroll for :month.', ['month' => payroll_month_label($month)]));
+            redirect(url('payroll', ['a' => 'run', 'id' => $id]));
+        }
+        if ($month > date('Y-m')) {
+            flash('danger', t('Payroll can be run for this month or an earlier one.'));
+            redirect(url('payroll'));
+        }
+        $id = insert('payroll_runs', ['month' => $month, 'status' => 'draft', 'created_by' => uid(), 'created_at' => now()]);
+        [$done, $skipped] = payroll_calculate(payroll_run($id));
+        audit('payroll', $id, payroll_month_label($month), 'create', $done . ' people');
+        flash('success', t('Payroll for :month worked out for :n people.', ['month' => payroll_month_label($month), 'n' => $done]));
+        redirect(url('payroll', ['a' => 'run', 'id' => $id]));
+
+    case 'run':
+        $run = $runOr404(input_int('id'));
+        $items = payroll_items((int)$run['id']);
+        $prev = row('SELECT id FROM payroll_runs WHERE month < ? ORDER BY month DESC LIMIT 1', [$run['month']]);
+        $prevNet = [];
+        $prevTotals = null;
+        if ($prev) {
+            $prevItems = payroll_items((int)$prev['id']);
+            foreach ($prevItems as $i) {
+                $prevNet[(int)$i['user_id']] = (float)($i['d']['calc']['net'] ?? 0);
+            }
+            $prevTotals = payroll_totals($prevItems);
+        }
+        $inRun = array_map('intval', array_column($items, 'user_id'));
+        $missing = array_values(array_filter(payroll_month_people($run['month']), fn($p) => !in_array((int)$p['id'], $inRun, true)));
+        audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'view');
+        render('payroll/run', [
+            'pageTitle' => t('Payroll') . ' — ' . payroll_month_label($run['month']), 'run' => $run, 'items' => $items,
+            'totals' => payroll_totals($items), 'prevTotals' => $prevTotals, 'prevNet' => $prevNet, 'missing' => $missing,
+            'attendanceLocked' => attendance_locked($run['month'] . '-01'),
+        ]);
+        break;
+
+    case 'recalculate':
+        $manageOnly();
+        $run = $runOr404(input_int('id'));
+        if (!is_post() || $run['status'] !== 'draft') {
+            abort(403);
+        }
+        [$done] = payroll_calculate($run);
+        audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'recalculate', $done . ' people');
+        flash('success', t('Worked out again from the latest salaries and attendance.'));
+        redirect($back($run));
+
+    case 'item':
+        $item = payroll_item((int)input_int('id'));
+        if (!$item) {
+            abort(404);
+        }
+        $run = payroll_run((int)$item['run_id']);
+        if (is_post()) {
+            $manageOnly();
+            if ($run['status'] !== 'draft') {
+                abort(403);
+            }
+            $adj = [];
+            $errors = [];
+            foreach ((array)($_POST['adj'] ?? []) as $a) {
+                $label = mb_substr(trim((string)($a['label'] ?? '')), 0, 60);
+                $raw = str_replace([',', ' ', '₹'], '', (string)($a['amount'] ?? ''));
+                if ($label === '' && $raw === '') {
+                    continue;
+                }
+                if ($label === '' || !is_numeric($raw) || (float)$raw <= 0 || (float)$raw > 1e8) {
+                    $errors[] = t('Each adjustment needs a name and an amount more than 0.');
+                    continue;
+                }
+                $kind = ($a['kind'] ?? '') === 'deduction' ? 'deduction' : 'earning';
+                $adj[] = ['kind' => $kind, 'label' => $label, 'amount' => round((float)$raw),
+                    'taxable' => $kind === 'earning' && !empty($a['taxable']), 'note' => mb_substr(trim((string)($a['note'] ?? '')), 0, 200)];
+            }
+            $tdsRaw = str_replace([',', ' ', '₹'], '', (string)input('tds_override', ''));
+            $tds = null;
+            if ($tdsRaw !== '') {
+                if (!is_numeric($tdsRaw) || (float)$tdsRaw < 0) {
+                    $errors[] = t('Income tax must be 0 or more, or left empty to work it out.');
+                } else {
+                    $tds = round((float)$tdsRaw);
+                }
+            }
+            if ($errors) {
+                foreach (array_unique($errors) as $err) {
+                    flash('danger', $err);
+                }
+                redirect(url('payroll', ['a' => 'item', 'id' => $item['id']]));
+            }
+            payroll_recalculate_item($run, $item, ['adjustments' => $adj, 'tds_override' => $tds]);
+            $note = implode('; ', array_map(fn($a) => ($a['kind'] === 'deduction' ? '−' : '+') . $a['label'], $adj));
+            audit('payroll', (int)$run['id'], $item['name'] . ' — ' . payroll_month_label($run['month']), 'adjust_pay',
+                trim($note . ($tds !== null ? '; TDS set' : ''), '; ') ?: null);
+            flash('success', t('Saved. :name\'s pay is worked out again.', ['name' => $item['name']]));
+            redirect(url('payroll', ['a' => 'item', 'id' => $item['id']]));
+        }
+        audit('payroll', (int)$run['id'], $item['name'] . ' — ' . payroll_month_label($run['month']), 'view');
+        $ids = array_column(rows('SELECT i.id FROM payroll_items i JOIN users u ON u.id = i.user_id WHERE i.run_id = ? ORDER BY u.name', [$run['id']]), 'id');
+        $pos = array_search($item['id'], $ids);
+        render('payroll/item', [
+            'pageTitle' => $item['name'] . ' — ' . payroll_month_label($run['month']), 'item' => $item, 'run' => $run,
+            'prevId' => $pos > 0 ? $ids[$pos - 1] : null, 'nextId' => $ids[$pos + 1] ?? null,
+            'rules' => salary_rules(date('Y-m-t', strtotime($run['month'] . '-01'))),
+        ]);
+        break;
+
+    case 'approve':
+    case 'reopen':
+    case 'lock':
+    case 'delete':
+        $manageOnly();
+        $run = $runOr404(input_int('id'));
+        if (!is_post()) {
+            abort(405);
+        }
+        $label = payroll_month_label($run['month']);
+        if ($action === 'approve') {
+            if ($run['status'] !== 'draft') {
+                abort(403);
+            }
+            if (!attendance_locked($run['month'] . '-01')) {
+                flash('danger', t('Lock the attendance for :month first (on the Attendance page), then work out the payroll again.', ['month' => $label]));
+                redirect($back($run));
+            }
+            if (payroll_two_person()) {
+                $editors = array_map('intval', array_column(rows('SELECT DISTINCT updated_by FROM payroll_items WHERE run_id = ? AND updated_by IS NOT NULL', [$run['id']]), 'updated_by'));
+                if ((int)$run['calculated_by'] === uid() || in_array(uid(), $editors, true)) {
+                    flash('danger', t('Someone else must approve this payroll: you worked it out or changed it.'));
+                    redirect($back($run));
+                }
+            }
+            update('payroll_runs', ['status' => 'approved', 'approved_by' => uid(), 'approved_at' => now()], ['id' => $run['id']]);
+            audit('payroll', (int)$run['id'], $label, 'approve');
+            flash('success', t('Payroll for :month approved. Lock it when the salaries are paid.', ['month' => $label]));
+        } elseif ($action === 'reopen') {
+            if ($run['status'] !== 'approved') {
+                abort(403);
+            }
+            update('payroll_runs', ['status' => 'draft', 'approved_by' => null, 'approved_at' => null], ['id' => $run['id']]);
+            audit('payroll', (int)$run['id'], $label, 'reopen');
+            flash('success', t('Payroll for :month is a draft again.', ['month' => $label]));
+        } elseif ($action === 'lock') {
+            if ($run['status'] !== 'approved') {
+                abort(403);
+            }
+            update('payroll_runs', ['status' => 'locked', 'locked_by' => uid(), 'locked_at' => now()], ['id' => $run['id']]);
+            audit('payroll', (int)$run['id'], $label, 'lock');
+            flash('success', t('Payroll for :month is locked. Income tax for the next months counts what was paid in it.', ['month' => $label]));
+        } else {
+            if ($run['status'] !== 'draft') {
+                abort(403);
+            }
+            q('DELETE FROM payroll_runs WHERE id = ?', [$run['id']]);
+            audit('payroll', (int)$run['id'], $label, 'delete');
+            flash('success', t('Draft payroll for :month deleted.', ['month' => $label]));
+            redirect(url('payroll'));
+        }
+        redirect($back($run));
+
+    case 'export':
+        $run = $runOr404(input_int('id'));
+        $type = (string)input('type', 'register');
+        $items = payroll_items((int)$run['id']);
+        $label = payroll_month_label($run['month']);
+        $base = 'payroll-' . $run['month'] . ($run['status'] === 'locked' ? '' : '-' . $run['status']);
+        $rules = salary_rules(date('Y-m-t', strtotime($run['month'] . '-01')));
+        $hr = function (int $uid, array $keys): array {
+            $v = hr_values($uid);
+            return array_map(fn($k) => trim((string)($v[$k] ?? '')), $keys);
+        };
+        if ($type === 'bank') {
+            $manageOnly();
+        }
+        audit('payroll', (int)$run['id'], $label, 'export', $type);
+        switch ($type) {
+            case 'bank':
+                $out = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    if ($c['net'] <= 0) {
+                        continue;
+                    }
+                    [$holder, $acct, $ifsc, $bank] = $hr((int)$i['user_id'], ['bank_holder', 'bank_account', 'bank_ifsc', 'bank_name']);
+                    $out[] = [$i['name'], (string)$i['employee_code'], $holder ?: $i['name'], $acct, strtoupper($ifsc), $bank, $c['net']];
+                }
+                export_xlsx($base . '-bank', t('Bank transfer'), [t('Name'), t('Employee ID'), t('Account holder'), t('Account number'), t('IFSC'), t('Bank'), t('Net pay')], $out);
+            case 'ecr':
+                // EPFO ECR text: UAN#~#NAME#~#GROSS#~#EPF WAGES#~#EPS WAGES#~#EDLI WAGES#~#EPF#~#EPS#~#EPF-EPS DIFF#~#NCP DAYS#~#REFUND
+                $lines = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    if ($c['pf_employee'] <= 0) {
+                        continue;
+                    }
+                    [$uan] = $hr((int)$i['user_id'], ['uan']);
+                    $epfWage = (float)$c['pf_base'];
+                    $lines[] = implode('#~#', [$uan, mb_strtoupper($i['name']), (int)$c['gross'], (int)$epfWage,
+                        (int)min($epfWage, $rules['pf']['eps_ceiling']), (int)min($epfWage, $rules['pf']['edli_ceiling']),
+                        (int)$c['pf_employee'], (int)$c['eps'], (int)($c['pf_employer'] - $c['eps']), (int)round((float)$i['d']['unpaid_days']), 0]);
+                }
+                while (ob_get_level()) {
+                    ob_end_clean();
+                }
+                header('Content-Type: text/plain; charset=utf-8');
+                header('Content-Disposition: attachment; filename="' . $base . '-pf-ecr.txt"');
+                echo implode("\r\n", $lines);
+                exit;
+            case 'esi':
+                $out = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    if ($c['esi_employee'] <= 0 && $c['esi_employer'] <= 0) {
+                        continue;
+                    }
+                    [$ip] = $hr((int)$i['user_id'], ['esic_number']);
+                    $out[] = [$ip, $i['name'], (float)$i['d']['paid_days'], $c['esi_wage'], $c['esi_employee'], $c['esi_employer']];
+                }
+                export_xlsx($base . '-esi', t('ESI'), [t('ESI number'), t('Name'), t('Paid days'), t('ESI wage'), t('Employee ESI'), t('Employer ESI')], $out);
+            case 'pt':
+                $by = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    $st = (string)($i['d']['who']['pt_state'] ?? '');
+                    $by[$st] ??= [pt_states()[$st] ?? ($st !== '' ? $st : t('Not set')), 0, 0, 0.0, 0.0];
+                    $by[$st][1]++;
+                    $by[$st][2] += $c['pt'] > 0 ? 1 : 0;
+                    $by[$st][3] += $c['gross'];
+                    $by[$st][4] += $c['pt'];
+                }
+                export_xlsx($base . '-professional-tax', t('Professional tax'), [t('State'), t('People'), t('People paying'), t('Gross pay'), t('Professional tax')], array_values($by));
+            case 'tds':
+                $out = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    [$pan] = $hr((int)$i['user_id'], ['pan']);
+                    $out[] = [$i['name'], (string)$i['employee_code'], strtoupper($pan), tax_regimes()[$c['regime']] ?? $c['regime'],
+                        (float)$i['d']['taxable_month'], $c['taxable_year'], $c['tax_year'], $c['tds']];
+                }
+                export_xlsx($base . '-tds', t('Income tax'), [t('Name'), t('Employee ID'), t('PAN'), t('Tax regime'), t('Taxable pay this month'),
+                    t('Taxable income (yearly, projected)'), t('Income tax for the year (projected)'), t('Income tax this month')], $out);
+            default:
+                $compIds = [];
+                foreach ($items as $i) {
+                    foreach ($i['d']['lines'] as $l) {
+                        if (!empty($l['id']) && $l['kind'] === 'earning') {
+                            $compIds[(int)$l['id']] = $l['name'];
+                        }
+                    }
+                }
+                $out = [];
+                foreach ($items as $i) {
+                    $d = $i['d'];
+                    $c = $d['calc'];
+                    $byId = [];
+                    $adjE = $adjD = 0.0;
+                    foreach ($d['lines'] as $l) {
+                        if (!empty($l['adjustment'])) {
+                            $l['kind'] === 'deduction' ? $adjD += $l['amount'] : $adjE += $l['amount'];
+                        } else {
+                            $byId[(int)$l['id']] = $l['amount'];
+                        }
+                    }
+                    $row = [$i['name'], (string)$i['employee_code'], (string)$i['department'], (float)$d['paid_days'], (float)$d['unpaid_days']];
+                    foreach (array_keys($compIds) as $cid) {
+                        $row[] = $byId[$cid] ?? 0;
+                    }
+                    array_push($row, $adjE, $c['gross'], $c['pf_employee'], $c['esi_employee'], $c['pt'], $c['tds'], $c['other_deductions'],
+                        $c['net'], $c['pf_employer'], $c['edli'] + $c['pf_admin'], $c['esi_employer'], $c['employer_cost']);
+                    $out[] = $row;
+                }
+                export_xlsx($base . '-register', t('Payroll register'), array_merge(
+                    [t('Name'), t('Employee ID'), t('Department'), t('Paid days'), t('Unpaid days')], array_values($compIds),
+                    [t('Adjustments'), t('Gross pay'), t('Employee PF'), t('Employee ESI'), t('Professional tax'), t('Income tax'),
+                     t('Other deductions'), t('Net pay'), t('Employer PF'), t('PF admin and EDLI'), t('Employer ESI'), t('Cost to company')]), $out);
+        }
+        break;
+
+    case 'rules':
+        if (is_post()) {
+            $manageOnly();
+            $from = input_date('effective_from');
+            $note = mb_substr(trim((string)input('note', '')), 0, 255) ?: null;
+            $num = fn(string $k, float $max = 1e9) => max(0.0, min($max, round((float)str_replace(',', '', (string)input($k, '0')), 2)));
+            $pairs = function (string $text, float $max): ?array {
+                $out = [];
+                foreach (preg_split('/\r?\n/', trim($text)) as $line) {
+                    if (trim($line) === '') {
+                        continue;
+                    }
+                    if (!preg_match('/^\s*([\d,]+(?:\.\d+)?)\s*[:=\s]\s*([\d,]+(?:\.\d+)?)\s*$/', $line, $m)) {
+                        return null;
+                    }
+                    $out[] = [(float)str_replace(',', '', $m[1]), min($max, (float)str_replace(',', '', $m[2]))];
+                }
+                usort($out, fn($a, $b) => $a[0] <=> $b[0]);
+                return $out;
+            };
+            $errors = [];
+            if (!$from) {
+                $errors[] = t('Please choose the date these rules start.');
+            } elseif (val('SELECT 1 FROM statutory_rules WHERE effective_from = ?', [$from])) {
+                $errors[] = t('There are already rules from this date. Delete them first or choose another date.');
+            } elseif (val("SELECT 1 FROM payroll_runs WHERE status = 'locked' AND month >= ?", [substr($from, 0, 7)])) {
+                $errors[] = t('A locked payroll already uses the rules from this date. Choose a date after the last locked month.');
+            }
+            $data = [
+                'pf' => ['employee' => $num('pf_employee', 100), 'employer' => $num('pf_employer', 100), 'ceiling' => $num('pf_ceiling'),
+                    'eps' => $num('pf_eps', 100), 'eps_ceiling' => $num('pf_eps_ceiling'), 'edli' => $num('pf_edli', 100),
+                    'edli_ceiling' => $num('pf_edli_ceiling'), 'admin' => $num('pf_admin', 100)],
+                'esi' => ['employee' => $num('esi_employee', 100), 'employer' => $num('esi_employer', 100), 'limit' => $num('esi_limit')],
+                'pt' => [],
+                'tax' => ['cess' => $num('tax_cess', 100)],
+            ];
+            foreach ((array)($_POST['pt'] ?? []) as $st => $cfg) {
+                $st = (string)$st;
+                if (!isset(pt_states()[$st]) || $st === 'NONE' || trim((string)($cfg['slabs'] ?? '')) === '') {
+                    continue;
+                }
+                $slabs = $pairs((string)$cfg['slabs'], 1e6);
+                if ($slabs === null) {
+                    $errors[] = t('Professional tax for :state: write one slab per line as "from amount", e.g. 25000 200.', ['state' => pt_states()[$st]]);
+                    continue;
+                }
+                $data['pt'][$st] = ['basis' => ($cfg['basis'] ?? '') === 'half_year' ? 'half_year' : 'month', 'slabs' => $slabs];
+                if (trim((string)($cfg['feb'] ?? '')) !== '') {
+                    $data['pt'][$st]['feb'] = (float)str_replace(',', '', (string)$cfg['feb']);
+                }
+            }
+            foreach (['new', 'old'] as $reg) {
+                $slabs = $pairs((string)input("tax_{$reg}_slabs", ''), 100);
+                $sur = $pairs((string)input("tax_{$reg}_surcharge", ''), 100);
+                if (!$slabs || $sur === null) {
+                    $errors[] = t('Income tax slabs (:regime): write one per line as "from rate", e.g. 400000 5.', ['regime' => tax_regimes()[$reg]]);
+                    continue;
+                }
+                $data['tax'][$reg] = ['std' => $num("tax_{$reg}_std"), 'rebate_limit' => $num("tax_{$reg}_rebate_limit"),
+                    'rebate_max' => $num("tax_{$reg}_rebate_max"), 'marginal_relief' => (bool)input("tax_{$reg}_marginal"),
+                    'slabs' => $slabs, 'surcharge' => $sur];
+            }
+            if ($data['pf']['ceiling'] <= 0 || $data['esi']['limit'] <= 0) {
+                $errors[] = t('The PF ceiling and the ESI wage limit must be more than 0.');
+            }
+            if ($errors) {
+                foreach ($errors as $err) {
+                    flash('danger', $err);
+                }
+                remember_old();
+                redirect(url('payroll', ['a' => 'rules', 'new' => 1]));
+            }
+            $id = insert('statutory_rules', ['effective_from' => $from, 'data' => json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
+                'note' => $note, 'created_by' => uid(), 'created_at' => now()]);
+            audit('statutory_rule', $id, fmt_date($from), 'create', $note);
+            flash('success', t('Statutory rules from :date saved.', ['date' => fmt_date($from)]));
+            redirect(url('payroll', ['a' => 'rules']));
+        }
+        $versions = statutory_versions();
+        $show = (int)input_int('v') ?: (int)(statutory_version_on(today())['id'] ?? 0);
+        render('payroll/rules', [
+            'pageTitle' => t('Statutory rules'), 'versions' => $versions, 'show' => $show,
+            'rules' => salary_rules(), 'adding' => (bool)input('new'),
+            'lastLocked' => val("SELECT MAX(month) FROM payroll_runs WHERE status = 'locked'"),
+        ]);
+        break;
+
+    case 'rules_delete':
+        $manageOnly();
+        if (!is_post()) {
+            abort(405);
+        }
+        $v = row('SELECT * FROM statutory_rules WHERE id = ?', [input_int('id')]);
+        if (!$v) {
+            abort(404);
+        }
+        $nextFrom = val('SELECT MIN(effective_from) FROM statutory_rules WHERE effective_from > ?', [$v['effective_from']]);
+        $usedTo = $nextFrom ? substr(date('Y-m-d', strtotime($nextFrom . ' -1 day')), 0, 7) : '9999-12';
+        if (val("SELECT 1 FROM payroll_runs WHERE status = 'locked' AND month >= ? AND month <= ?", [substr($v['effective_from'], 0, 7), $usedTo])) {
+            flash('danger', t('A locked payroll used these rules, so they are kept.'));
+            redirect(url('payroll', ['a' => 'rules']));
+        }
+        q('DELETE FROM statutory_rules WHERE id = ?', [$v['id']]);
+        audit('statutory_rule', (int)$v['id'], fmt_date($v['effective_from']), 'delete', $v['note']);
+        flash('success', t('Statutory rules from :date deleted.', ['date' => fmt_date($v['effective_from'])]));
+        redirect(url('payroll', ['a' => 'rules']));
+
+    default:
+        abort(404);
+}

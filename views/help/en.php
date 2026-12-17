@@ -18,6 +18,7 @@ $sections = [
     'onboarding' => 'Onboarding and exit checklists',
     'leave'     => 'Leave and attendance',
     'salary'    => 'Salaries',
+    'payroll'   => 'Payroll',
     'reports'   => 'Reports and exports',
     'clients'   => 'Clients and the client portal',
     'admin'     => 'For administrators',
@@ -209,6 +210,19 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
 </ul>
 <h3 class="h6 mt-3" id="my-salary">My salary</h3>
 <p>Everyone with a salary sees <strong>My salary</strong> in their profile menu (top right): their current salary with earnings, deductions, estimated take-home and CTC, their salary history, the income-tax estimate and their offer letter. A future revision shows from the day it starts. Payslips will appear there once payroll is run.</p>
+<h2 id="payroll">Payroll <?= $who('Payroll') ?></h2>
+<p><strong>People → Payroll</strong> works out everyone's pay for a month. Like salaries, it is for people with payroll access; anyone given the <em>View payroll registers and reports</em> permission (Roles &amp; Permissions) can see runs and download the reports but not change them or download bank details.</p>
+<ol>
+  <li><strong>Work out payroll</strong>: choose the month. Everyone on payroll who was employed in the month and has a salary is included; anyone without a salary is listed so you can add it.</li>
+  <li><strong>How pay is worked out</strong>: each day of the month counts at the salary in force that day, so a joiner, a leaver or a salary change part-way through the month is paid for their days only. Earnings set to change with attendance are cut for unpaid days (absent, unpaid leave, half days) from the attendance sheet; a month is counted in calendar days. People whose attendance is not tracked are paid for every day employed.</li>
+  <li><strong>Deductions</strong>: PF on the month's PF wage, ESI when the full-month ESI wage is within the limit (a short month does not make it due), professional tax by state (Karnataka ₹300 in February), and income tax: the tax on the projected year (pay already paid in locked payrolls, this month, and the current salary for the rest of the financial year), less tax already deducted, spread over the months left.</li>
+  <li><strong>Check and adjust</strong>: open a person to see each line, add <em>adjustments</em> for this month only (bonus, arrears, incentive, reimbursement, leave encashment and notice pay to pay; loan or advance recovery to deduct; mark whether an addition is taxable), or set the income tax by hand. A warning sign shows things to check: missing bank details, UAN, ESI number or PAN, no professional tax state, net pay below zero, someone leaving. <strong>Work out again</strong> picks up salary and attendance changes and keeps adjustments.</li>
+  <li><strong>Approve</strong> needs the month's attendance to be locked. When <em>Settings → HR &amp; Payroll</em> asks for a second person, someone who did not work out or change the payroll must approve it. <strong>Back to draft</strong> undoes an approval; while a payroll is approved or locked, its attendance cannot be unlocked.</li>
+  <li><strong>Lock</strong> once salaries are paid. A locked payroll cannot change, and its pay and tax count as already paid for the next months' income tax.</li>
+</ol>
+<p><strong>Export</strong> gives the payroll register, a bank transfer sheet (net pay with account numbers and IFSC), the PF ECR text file for the EPFO portal, ESI contributions, professional tax by state and the income tax (TDS) summary. Every view and export is recorded in the audit log.</p>
+<p><strong>Statutory rules</strong> (on the Payroll page) holds the PF, ESI, professional tax and income tax rates as versions by start date: a payroll uses the version in force on the last day of its month, salary estimates use today's. It starts with the rules from April 2025 (PF wage ceiling ₹15,000) and from 17 September 2026 (ceiling ₹25,000). When the law changes, add a <strong>New version</strong> from the date it starts; it is filled in from today's rules so you only change what is new.</p>
+
 <h2 id="reports">Reports and exports</h2>
 <p><strong>Reports</strong> offers Timesheets, AI usage, Project status, Performance and Attendance, filtered by period, person, department or project. Export to <strong>Excel</strong>, <strong>CSV</strong> or <strong>PDF</strong> (choose <em>Save as PDF</em> in the print window). In Excel and CSV, hours are decimal numbers (1 h 20 min = 1.33) so they can be added up.</p>
 

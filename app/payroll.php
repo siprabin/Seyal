@@ -1,0 +1,426 @@
+<?php
+/**
+ * Payroll: a monthly run works out each person's pay from their salary revisions and the attendance sheet
+ * (paid days, unpaid days, joining and leaving in the month), adds adjustments (bonus, arrears, recoveries),
+ * and works out PF, ESI, professional tax and income tax (TDS projected over the financial year).
+ * A run goes draft → approved → locked. Everything about pay is stored encrypted (hr_encrypt).
+ */
+declare(strict_types=1);
+
+/* ---------- The calculation (no database: easy to test) ---------- */
+
+/**
+ * One person's pay for a month.
+ * $in = [
+ *   'month' => 'YYYY-MM',
+ *   'components' => [id => component row (code, name, kind, taxable, in_pf_wage, in_esi_wage, prorate)],
+ *   'days' => [date => ['employed' => bool, 'pay' => 0..1 paid share of the day, 'amounts' => [id => monthly amount] | null]],
+ *   'who' => ['pf', 'esi', 'pt_state', 'regime', 'other_income', 'deductions'],
+ *   'rules' => salary_rules() for the month,
+ *   'ytd' => ['taxable' => taxable pay already paid this financial year, 'tds' => income tax already deducted],
+ *   'future_taxable' => taxable pay a month from now on (full month), 'months_left' => months after this one in the year,
+ *   'adjustments' => [['kind' => 'earning'|'deduction', 'label', 'amount', 'taxable' => bool]],
+ *   'tds_override' => float|null,
+ * ]
+ * Returns lines (the month's amounts), paid/unpaid/employed days, the salary_compute() figures with income tax
+ * replaced by the projected TDS, and net pay.
+ */
+function payroll_compute(array $in): array
+{
+    $dim = count($in['days']);
+    $sum = [];
+    $paid = $unpaid = $employed = 0.0;
+    $rateAmounts = null;
+    foreach ($in['days'] as $d) {
+        if (empty($d['employed'])) {
+            continue;
+        }
+        $employed++;
+        $pay = max(0.0, min(1.0, (float)$d['pay']));
+        $paid += $pay;
+        $unpaid += 1 - $pay;
+        foreach ((array)($d['amounts'] ?? []) as $id => $amt) {
+            $c = $in['components'][$id] ?? null;
+            if (!$c) {
+                continue;
+            }
+            $share = !empty($c['prorate']) && $c['kind'] === 'earning' ? $pay : 1.0;
+            $sum[$id] = ($sum[$id] ?? 0.0) + (float)$amt / $dim * $share;
+        }
+        $rateAmounts = $d['amounts'] ?? $rateAmounts;   // the salary in force on the last day employed
+    }
+    $lines = [];
+    foreach ($in['components'] as $id => $c) {
+        if (!isset($sum[$id]) || round($sum[$id]) == 0) {
+            continue;
+        }
+        $lines[] = ['id' => (int)$id, 'code' => $c['code'], 'name' => $c['name'], 'kind' => $c['kind'], 'amount' => round($sum[$id]),
+            'taxable' => (int)$c['taxable'], 'in_pf_wage' => (int)$c['in_pf_wage'], 'in_esi_wage' => (int)$c['in_esi_wage'],
+            'full' => round((float)($rateAmounts[$id] ?? 0))];
+    }
+    $adjLines = [];
+    foreach ($in['adjustments'] ?? [] as $a) {
+        $amt = round((float)$a['amount']);
+        if ($amt == 0) {
+            continue;
+        }
+        $adjLines[] = ['id' => 0, 'code' => 'ADJ', 'name' => (string)$a['label'], 'kind' => $a['kind'] === 'deduction' ? 'deduction' : 'earning',
+            'amount' => $amt, 'taxable' => $a['kind'] === 'earning' && !empty($a['taxable']) ? 1 : 0, 'in_pf_wage' => 0, 'in_esi_wage' => 0, 'adjustment' => true];
+    }
+    $all = array_merge($lines, $adjLines);
+
+    // ESI is due on the full month's ESI wage (rate of wages), not on a short month's pay.
+    $esiRate = 0.0;
+    foreach ((array)$rateAmounts as $id => $amt) {
+        $c = $in['components'][$id] ?? null;
+        if ($c && $c['kind'] === 'earning' && !empty($c['in_esi_wage'])) {
+            $esiRate += (float)$amt;
+        }
+    }
+    $month = (int)substr($in['month'], 5, 2);
+    $who = $in['who'] + ['esi_rate_wage' => $esiRate, 'pt_month' => $month];
+    $calc = salary_compute($all, $who, $in['rules']);
+
+    // Income tax: tax on the projected year, less what was already deducted, spread over the months left.
+    $taxableMonth = 0.0;
+    foreach ($all as $l) {
+        if ($l['kind'] === 'earning' && !empty($l['taxable'])) {
+            $taxableMonth += (float)$l['amount'];
+        }
+    }
+    $regime = $calc['regime'];
+    $tr = $in['rules']['tax'][$regime];
+    $left = max(0, (int)$in['months_left']);
+    $year = (float)$in['ytd']['taxable'] + $taxableMonth + (float)$in['future_taxable'] * $left
+        + (float)($in['who']['other_income'] ?? 0) - $tr['std'];
+    if ($regime === 'old') {
+        $year -= $calc['pt'] * ($left + 1) + (float)($in['ytd']['pt'] ?? 0) + (float)($in['who']['deductions'] ?? 0);
+    }
+    $year = max(0.0, $year);
+    $taxYear = salary_income_tax($year, $regime, $in['rules']);
+    $tdsDue = max(0.0, $taxYear - (float)$in['ytd']['tds']);
+    $tds = round($tdsDue / ($left + 1));
+    $override = $in['tds_override'] ?? null;
+    if ($override !== null && $override !== '') {
+        $tds = max(0.0, round((float)$override));
+    }
+    $calc['tds'] = $tds;
+    $calc['taxable_year'] = $year;
+    $calc['tax_year'] = $taxYear;
+    $calc['total_deductions'] = $calc['pf_employee'] + $calc['esi_employee'] + $calc['pt'] + $tds + $calc['other_deductions'];
+    $calc['net'] = $calc['gross'] - $calc['total_deductions'];
+    return [
+        'lines' => $all, 'days_in_month' => $dim, 'employed_days' => $employed,
+        'paid_days' => round($paid, 2), 'unpaid_days' => round($unpaid, 2),
+        'taxable_month' => $taxableMonth, 'calc' => $calc, 'tds_auto' => round($tdsDue / ($left + 1)),
+        'tds_override' => $override !== null && $override !== '' ? round((float)$override) : null,
+    ];
+}
+
+/* ---------- Months and the financial year ---------- */
+
+function payroll_fy_start_month(): int
+{
+    return max(1, min(12, (int)setting('fy_start_month', '4')));
+}
+
+/** First month ('YYYY-MM') of the financial year a month falls in. */
+function payroll_fy_first(string $month): string
+{
+    $start = payroll_fy_start_month();
+    $y = (int)substr($month, 0, 4);
+    $m = (int)substr($month, 5, 2);
+    return sprintf('%04d-%02d', $m >= $start ? $y : $y - 1, $start);
+}
+
+/** Months after $month until the financial year ends (0 in its last month). */
+function payroll_months_left(string $month): int
+{
+    $first = payroll_fy_first($month);
+    $diff = ((int)substr($month, 0, 4) - (int)substr($first, 0, 4)) * 12 + (int)substr($month, 5, 2) - (int)substr($first, 5, 2);
+    return 11 - $diff;
+}
+
+function payroll_month_label(string $month): string
+{
+    return month_names()[(int)substr($month, 5, 2)] . ' ' . substr($month, 0, 4);
+}
+
+/* ---------- Runs and items ---------- */
+
+function payroll_statuses(): array
+{
+    return ['draft' => t('Draft'), 'approved' => t('Approved'), 'locked' => t('Locked')];
+}
+
+function payroll_status_badge(string $status): string
+{
+    $cls = ['draft' => 'bg-warning-subtle text-warning-emphasis', 'approved' => 'bg-info-subtle text-info-emphasis', 'locked' => 'bg-success-subtle text-success-emphasis'][$status] ?? 'bg-light';
+    return '<span class="badge ' . $cls . '">' . e(payroll_statuses()[$status] ?? $status) . '</span>';
+}
+
+function payroll_runs(): array
+{
+    return rows('SELECT r.*, (SELECT COUNT(*) FROM payroll_items i WHERE i.run_id = r.id) AS people,
+                        (SELECT COUNT(*) FROM payroll_items i WHERE i.run_id = r.id AND i.warnings > 0) AS flagged
+                 FROM payroll_runs r ORDER BY r.month DESC');
+}
+
+function payroll_run(int $id): ?array
+{
+    return row('SELECT r.*, c.name AS created_by_name, k.name AS calculated_by_name, a.name AS approved_by_name, l.name AS locked_by_name
+                FROM payroll_runs r LEFT JOIN users c ON c.id = r.created_by LEFT JOIN users k ON k.id = r.calculated_by
+                LEFT JOIN users a ON a.id = r.approved_by LEFT JOIN users l ON l.id = r.locked_by WHERE r.id = ?', [$id]);
+}
+
+function payroll_item_decode(array $row): array
+{
+    $d = json_decode(hr_decrypt((string)$row['data']), true);
+    $row['d'] = is_array($d) ? $d : [];
+    unset($row['data']);
+    return $row;
+}
+
+/** Items of a run with the person's name, code and department, by name. */
+function payroll_items(int $runId): array
+{
+    return array_map('payroll_item_decode', rows(
+        'SELECT i.*, u.name, u.email, u.designation, d.name AS department, e.employee_code, e.pt_state
+         FROM payroll_items i JOIN users u ON u.id = i.user_id LEFT JOIN departments d ON d.id = u.department_id
+         LEFT JOIN hr_employment e ON e.user_id = i.user_id WHERE i.run_id = ? ORDER BY u.name', [$runId]));
+}
+
+function payroll_item(int $id): ?array
+{
+    $r = row('SELECT i.*, u.name, u.email, u.designation, d.name AS department, e.employee_code, e.pt_state
+              FROM payroll_items i JOIN users u ON u.id = i.user_id LEFT JOIN departments d ON d.id = u.department_id
+              LEFT JOIN hr_employment e ON e.user_id = i.user_id WHERE i.id = ?', [$id]);
+    return $r ? payroll_item_decode($r) : null;
+}
+
+/**
+ * People paid in a month: on payroll, employed at some point in the month, not clients or the Super Admin.
+ * Unlike the attendance sheet this ignores the attendance scope: everyone on payroll is paid.
+ */
+function payroll_month_people(string $month): array
+{
+    $from = $month . '-01';
+    $to = date('Y-m-t', strtotime($from));
+    return rows("SELECT u.id, u.name, u.email, u.is_active, e.employee_code, e.joining_date, e.exit_date
+                 FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN hr_employment e ON e.user_id = u.id
+                 WHERE r.slug NOT IN ('client', 'super_admin')
+                   AND (e.on_payroll IS NULL OR e.on_payroll = 1)
+                   AND (e.joining_date IS NULL OR e.joining_date <= ?)
+                   AND (e.exit_date IS NULL OR e.exit_date >= ?)
+                   AND (u.is_active = 1 OR e.exit_date IS NOT NULL)
+                 ORDER BY u.name", [$to, $from]);
+}
+
+/** Taxable pay, TDS and PT already paid this financial year, from locked runs before $month. */
+function payroll_ytd(int $userId, string $month): array
+{
+    $out = ['taxable' => 0.0, 'tds' => 0.0, 'pt' => 0.0, 'months' => 0];
+    $items = rows("SELECT i.data FROM payroll_items i JOIN payroll_runs r ON r.id = i.run_id
+                   WHERE i.user_id = ? AND r.status = 'locked' AND r.month >= ? AND r.month < ?",
+        [$userId, payroll_fy_first($month), $month]);
+    foreach ($items as $i) {
+        $d = json_decode(hr_decrypt((string)$i['data']), true) ?: [];
+        $out['taxable'] += (float)($d['taxable_month'] ?? 0);
+        $out['tds'] += (float)($d['calc']['tds'] ?? 0);
+        $out['pt'] += (float)($d['calc']['pt'] ?? 0);
+        $out['months']++;
+    }
+    return $out;
+}
+
+/** Work out one person's item for a month: [data, warnings] or [null, reason] when they have no salary. */
+function payroll_build(string $month, array $person, array $attendance, bool $tracked, array $keep = []): array
+{
+    $uid = (int)$person['id'];
+    $from = $month . '-01';
+    $to = date('Y-m-t', strtotime($from));
+    $revs = array_reverse(salary_revisions($uid));   // oldest first
+    if (!$revs || $revs[0]['effective_from'] > $to) {
+        return [null, t('No salary from this month')];
+    }
+    $comps = salary_components_by_id();
+    $days = [];
+    $future = false;
+    for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+        $rev = null;
+        foreach ($revs as $r) {
+            if ($r['effective_from'] <= $d) {
+                $rev = $r;
+            }
+        }
+        $employed = !(($person['joining_date'] ?? null) && $d < $person['joining_date']) && !(($person['exit_date'] ?? null) && $d > $person['exit_date']);
+        $cell = $attendance[$d] ?? null;
+        if (!$tracked || $cell === null) {
+            $pay = 1.0;
+        } elseif ($cell['kind'] === '-') {
+            $employed = false;
+            $pay = 0.0;
+        } elseif ($cell['kind'] === '') {
+            $pay = 1.0;          // not over yet (today or later): counted as paid
+            $future = $future || $employed;
+        } else {
+            $pay = (float)$cell['pay'];
+        }
+        $days[$d] = ['employed' => $employed && $rev !== null, 'pay' => $pay, 'amounts' => $rev['amounts'] ?? null];
+    }
+    $last = salary_current($uid, $to) ?? end($revs);
+    $emp = salary_person($uid);
+    $who = $emp + ['regime' => $last['tax_regime'], 'other_income' => $last['other_income'], 'deductions' => $last['deductions']];
+    $futureTaxable = 0.0;
+    foreach ($last['amounts'] as $id => $amt) {
+        $c = $comps[$id] ?? null;
+        if ($c && $c['kind'] === 'earning' && $c['taxable']) {
+            $futureTaxable += (float)$amt;
+        }
+    }
+    $left = payroll_months_left($month);
+    if (!empty($person['exit_date']) && $person['exit_date'] <= $to) {
+        $left = 0;   // leaving this month: no more salary this year
+    }
+    $ytd = payroll_ytd($uid, $month);
+    $res = payroll_compute([
+        'month' => $month, 'components' => $comps, 'days' => $days, 'who' => $who, 'rules' => salary_rules($to),
+        'ytd' => $ytd, 'future_taxable' => $futureTaxable, 'months_left' => $left,
+        'adjustments' => $keep['adjustments'] ?? [], 'tds_override' => $keep['tds_override'] ?? null,
+    ]);
+    $res['adjustments'] = $keep['adjustments'] ?? [];
+    $res['ytd'] = $ytd;
+    $res['months_left'] = $left;
+    $res['who'] = ['pf' => $emp['pf'], 'esi' => $emp['esi'], 'pt_state' => $emp['pt_state'], 'regime' => $who['regime']];
+    $res['joining_date'] = $person['joining_date'] ?? null;
+    $res['exit_date'] = $person['exit_date'] ?? null;
+    $res['tracked'] = $tracked;
+
+    // Things to check before paying.
+    $warn = [];
+    $hr = hr_values($uid);
+    $c = $res['calc'];
+    if ($c['net'] > 0 && (trim($hr['bank_account'] ?? '') === '' || trim($hr['bank_ifsc'] ?? '') === '')) {
+        $warn[] = t('No bank account or IFSC in their employee record.');
+    }
+    if ($c['pf_employee'] > 0 && trim($hr['uan'] ?? '') === '') {
+        $warn[] = t('PF is deducted but there is no UAN.');
+    }
+    if ($c['esi_employee'] > 0 && trim($hr['esic_number'] ?? '') === '') {
+        $warn[] = t('ESI is deducted but there is no ESI number.');
+    }
+    if ($c['tds'] > 0 && trim($hr['pan'] ?? '') === '') {
+        $warn[] = t('Income tax is deducted but there is no PAN (tax may need to be at 20%).');
+    }
+    if ($c['net'] < 0) {
+        $warn[] = t('Net pay is below zero.');
+    }
+    if ((string)$emp['pt_state'] === '') {
+        $warn[] = t('No professional tax state in their employee record, so no professional tax is deducted.');
+    } elseif (!salary_pt_known((string)$emp['pt_state'], salary_rules($to))) {
+        $warn[] = t('Professional tax for :state is not set up, so it is 0.', ['state' => pt_states()[$emp['pt_state']] ?? $emp['pt_state']]);
+    }
+    if (!$tracked) {
+        $warn[] = t('Attendance is not tracked for them: paid for every day employed.');
+    }
+    if ($future) {
+        $warn[] = t('The month is not over: days from today on are counted as paid.');
+    }
+    if ($res['exit_date'] && $res['exit_date'] <= $to) {
+        $warn[] = t('Leaving on :date: add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])]);
+    }
+    $res['warnings'] = $warn;
+    return [$res, null];
+}
+
+/**
+ * Work out (or work out again) a run: every person paid in the month, keeping adjustments and income-tax
+ * overrides already entered. Returns [people added or updated, people skipped with the reason].
+ */
+function payroll_calculate(array $run): array
+{
+    $month = $run['month'];
+    $people = payroll_month_people($month);
+    $trackedIds = array_map('intval', array_column(attendance_month_people($month), 'id'));
+    $sheet = attendance_month($month, array_values(array_filter($people, fn($p) => in_array((int)$p['id'], $trackedIds, true))));
+    $existing = [];
+    foreach (payroll_items((int)$run['id']) as $i) {
+        $existing[(int)$i['user_id']] = $i;
+    }
+    $done = 0;
+    $skipped = [];
+    $seen = [];
+    foreach ($people as $p) {
+        $uid = (int)$p['id'];
+        $old = $existing[$uid]['d'] ?? [];
+        [$data, $reason] = payroll_build($month, $p, $sheet[$uid]['days'] ?? [], in_array($uid, $trackedIds, true),
+            ['adjustments' => $old['adjustments'] ?? [], 'tds_override' => $old['tds_override'] ?? null]);
+        if (!$data) {
+            $skipped[] = ['name' => $p['name'], 'reason' => $reason];
+            continue;
+        }
+        $seen[] = $uid;
+        $cols = ['data' => hr_encrypt(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+            'warnings' => min(255, count($data['warnings'])), 'updated_by' => uid(), 'updated_at' => now()];
+        if (isset($existing[$uid])) {
+            update('payroll_items', $cols, ['id' => $existing[$uid]['id']]);
+        } else {
+            insert('payroll_items', $cols + ['run_id' => $run['id'], 'user_id' => $uid]);
+        }
+        $done++;
+    }
+    // People no longer paid this month (salary removed, dates changed) leave the run.
+    foreach ($existing as $uid => $i) {
+        if (!in_array($uid, $seen, true)) {
+            q('DELETE FROM payroll_items WHERE id = ?', [$i['id']]);
+        }
+    }
+    update('payroll_runs', ['calculated_by' => uid(), 'calculated_at' => now()], ['id' => $run['id']]);
+    return [$done, $skipped];
+}
+
+/** Work out one item again (after an adjustment), from fresh salary and attendance. */
+function payroll_recalculate_item(array $run, array $item, array $keep): ?array
+{
+    $p = row('SELECT u.id, u.name, e.joining_date, e.exit_date FROM users u LEFT JOIN hr_employment e ON e.user_id = u.id WHERE u.id = ?', [$item['user_id']]);
+    $tracked = in_array((int)$item['user_id'], array_map('intval', array_column(attendance_month_people($run['month'], [(int)$item['user_id']]), 'id')), true);
+    $sheet = $tracked ? attendance_month($run['month'], [$p]) : [];
+    [$data] = payroll_build($run['month'], $p, $sheet[(int)$p['id']]['days'] ?? [], $tracked, $keep);
+    if (!$data) {
+        return null;
+    }
+    update('payroll_items', ['data' => hr_encrypt(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+        'warnings' => min(255, count($data['warnings'])), 'updated_by' => uid(), 'updated_at' => now()], ['id' => $item['id']]);
+    return $data;
+}
+
+/** Totals of a run's items. */
+function payroll_totals(array $items): array
+{
+    $keys = ['gross', 'pf_employee', 'pf_employer', 'eps', 'epf_employer', 'edli', 'pf_admin', 'esi_employee', 'esi_employer',
+        'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'gratuity', 'benefits'];
+    $t = array_fill_keys($keys, 0.0) + ['people' => count($items), 'paid_days' => 0.0, 'unpaid_days' => 0.0];
+    foreach ($items as $i) {
+        foreach ($keys as $k) {
+            $t[$k] += (float)($i['d']['calc'][$k] ?? 0);
+        }
+        $t['paid_days'] += (float)($i['d']['paid_days'] ?? 0);
+        $t['unpaid_days'] += (float)($i['d']['unpaid_days'] ?? 0);
+    }
+    return $t;
+}
+
+/** Settings asks for a second person to approve. */
+function payroll_two_person(): bool
+{
+    return setting('payroll_two_person', '0') === '1';
+}
+
+/** Kinds of adjustment offered (the label can be changed). */
+function payroll_adjustment_presets(): array
+{
+    return [
+        'earning' => [t('Bonus'), t('Arrears'), t('Incentive'), t('Reimbursement'), t('Leave encashment'), t('Notice pay')],
+        'deduction' => [t('Loan recovery'), t('Advance recovery'), t('Notice pay recovery'), t('Other deduction')],
+    ];
+}

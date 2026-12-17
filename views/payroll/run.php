@@ -15,6 +15,8 @@ $diff = function (float $now, ?float $before): string {
     return '<span class="' . ($d > 0 ? 'text-success' : 'text-danger') . '">' . ($d > 0 ? '+' : '') . e(fmt_money($d)) . '</span>';
 };
 $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
+$revision = (int)$run['revision'];
+$emailed = $status === 'locked' ? (int)val("SELECT COUNT(DISTINCT user_id) FROM notification_log WHERE kind = ? AND ref_date = ? AND status = 'ok'", ['payslip_r' . $revision, $run['month'] . '-01']) : 0;
 ?>
 <div class="mb-2 small"><a href="<?= e(url('payroll')) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(t('Payroll')) ?></a></div>
 <div class="page-head">
@@ -40,8 +42,16 @@ $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
     <?php elseif ($manage && $status === 'approved'): ?>
       <form method="post" action="<?= e(url('payroll', ['a' => 'reopen', 'id' => $id])) ?>"><?= csrf_field() ?>
         <button class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> <?= e(t('Back to draft')) ?></button></form>
-      <form method="post" action="<?= e(url('payroll', ['a' => 'lock', 'id' => $id])) ?>" data-confirm="<?= e(t('Lock the payroll for :month? It cannot be changed afterwards.', ['month' => $label])) ?>"><?= csrf_field() ?>
+      <form method="post" action="<?= e(url('payroll', ['a' => 'lock', 'id' => $id])) ?>" data-confirm="<?= e(t('Lock the payroll for :month? Payslips are then published to everyone in it.', ['month' => $label])) ?>"><?= csrf_field() ?>
         <button class="btn btn-success"><i class="bi bi-lock"></i> <?= e(t('Lock')) ?></button></form>
+    <?php elseif ($manage && $status === 'locked'): ?>
+      <?php if (mail_configured() && setting('payslip_email', '1') === '1'): ?>
+        <form method="post" action="<?= e(url('payroll', ['a' => 'email', 'id' => $id])) ?>"><?= csrf_field() ?>
+          <button class="btn btn-outline-primary" title="<?= e(t('Emails only the people who have not had this payslip yet.')) ?>"><i class="bi bi-envelope"></i> <?= e(t('Email payslips')) ?></button></form>
+      <?php endif; ?>
+      <?php if (payroll_can_unlock($run)): ?>
+        <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#unlockBox"><i class="bi bi-unlock"></i> <?= e(t('Unlock to correct')) ?></button>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>
@@ -50,7 +60,25 @@ $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
   <?= e(t('Worked out by :name on :date.', ['name' => $run['calculated_by_name'] ?? '—', 'date' => fmt_datetime((string)$run['calculated_at'])])) ?>
   <?php if ($run['approved_at']): ?> · <?= e(t('Approved by :name on :date.', ['name' => $run['approved_by_name'] ?? '—', 'date' => fmt_datetime($run['approved_at'])])) ?><?php endif; ?>
   <?php if ($run['locked_at']): ?> · <?= e(t('Locked by :name on :date.', ['name' => $run['locked_by_name'] ?? '—', 'date' => fmt_datetime($run['locked_at'])])) ?><?php endif; ?>
+  <?php if ($status === 'locked' && $items): ?> · <?= e($revision > 0 ? t('Revised payslips emailed to :n.', ['n' => $emailed]) : t('Payslips emailed to :n of :total.', ['n' => $emailed, 'total' => count($items)])) ?><?php endif; ?>
 </div>
+
+<?php if ($revision > 0): ?>
+  <div class="alert alert-light border py-2 small"><i class="bi bi-arrow-repeat"></i> <?= e(t('Corrected payroll (version :n). Reason: :reason', ['n' => $revision + 1, 'reason' => (string)$run['reopen_reason']])) ?>
+    <?php if ($status !== 'locked'): ?><?= e(t('When it is locked again, people whose pay changed get a revised payslip.')) ?><?php endif; ?></div>
+<?php endif; ?>
+<?php if ($manage && $status === 'locked' && payroll_can_unlock($run)): ?>
+  <div class="collapse" id="unlockBox">
+    <form method="post" action="<?= e(url('payroll', ['a' => 'unlock', 'id' => $id])) ?>" class="card card-body mb-3 border-danger-subtle">
+      <?= csrf_field() ?>
+      <p class="small mb-2"><?= e(t('Unlocking makes this payroll a draft again so you can correct it. The figures as they are now are kept as history. Employees cannot see this month\'s payslip until it is locked again.')) ?></p>
+      <div class="d-flex flex-wrap gap-2">
+        <input class="form-control" name="reason" maxlength="255" required placeholder="<?= e(t('Why is it being corrected?')) ?>" style="max-width:480px">
+        <button class="btn btn-danger"><i class="bi bi-unlock"></i> <?= e(t('Unlock')) ?></button>
+      </div>
+    </form>
+  </div>
+<?php endif; ?>
 
 <?php if ($status !== 'locked' && !$attendanceLocked): ?>
   <div class="alert alert-warning py-2"><i class="bi bi-calendar-x"></i> <?= e(t('The attendance for :month is not locked yet. Lock it on the attendance month sheet, then work out the payroll again before approving.', ['month' => $label])) ?>
@@ -105,6 +133,7 @@ $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
         <td class="pe-3 text-nowrap">
           <?php if (!empty($d['adjustments'])): ?><i class="bi bi-plus-slash-minus text-primary" title="<?= e(t('Has adjustments')) ?>"></i><?php endif; ?>
           <?php if ($w): ?><i class="bi bi-exclamation-triangle-fill text-warning" title="<?= e(implode("\n", $w)) ?>"></i><?php endif; ?>
+          <a class="ms-1 text-decoration-none" href="<?= e(url('payroll', ['a' => 'payslip', 'id' => $i['id']])) ?>" title="<?= e(t('Payslip')) ?>"><i class="bi bi-file-earmark-text"></i></a>
         </td>
       </tr>
     <?php endforeach; ?>
@@ -120,7 +149,7 @@ $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
   </table>
   </div>
 </div>
-<?php if ($manage && $status === 'draft'): ?>
+<?php if ($manage && $status === 'draft' && $revision === 0): ?>
   <form method="post" action="<?= e(url('payroll', ['a' => 'delete', 'id' => $id])) ?>" class="mt-3" data-confirm="<?= e(t('Delete this draft payroll? Adjustments entered in it are lost.')) ?>">
     <?= csrf_field() ?><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> <?= e(t('Delete draft')) ?></button></form>
 <?php endif; ?>

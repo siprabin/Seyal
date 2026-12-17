@@ -6,8 +6,8 @@
  */
 declare(strict_types=1);
 
-// Everyone can see their own salary and offer letter (a=mine, a=my_offer); the rest is for payroll people.
-$selfActions = ['mine', 'my_offer'];
+// Everyone can see their own salary, offer letter, payslips and yearly statement; the rest is for payroll people.
+$selfActions = ['mine', 'my_offer', 'payslip', 'statement'];
 if (!in_array($action, $selfActions, true) && !salary_can_view()) {
     abort(403);
 }
@@ -274,9 +274,36 @@ switch ($action) {
         $offer = row("SELECT id, status, valid_until, created_at FROM offer_letters WHERE user_id = ? AND status IN ('sent', 'accepted') ORDER BY created_at DESC, id DESC LIMIT 1", [$me]);
         render('salary/mine', [
             'pageTitle' => t('My salary'), 'current' => $current, 'revs' => $revs, 'offer' => $offer,
+            'payslips' => payslips_for($me), 'years' => fy_years($me),
             'breakdown' => $current ? salary_breakdown($me, $current) : null, 'rules' => salary_rules(),
             'person' => ['id' => $me],
         ]);
+        break;
+
+    case 'payslip':
+        // Only your own, and only once the month's payroll is locked.
+        $item = payroll_item((int)input_int('id'));
+        $run = $item ? payroll_run((int)$item['run_id']) : null;
+        if (!$item || (int)$item['user_id'] !== (int)uid() || $run['status'] !== 'locked') {
+            abort(404);
+        }
+        audit('payroll', (int)$run['id'], $item['name'] . ' — ' . payroll_month_label($run['month']), 'view', 'Own payslip');
+        render('payroll/payslip', ['ps' => payslip_data($item, $run), 'back' => url('salary', ['a' => 'mine'])], false);
+        break;
+
+    case 'statement':
+        $me = (int)uid();
+        $years = fy_years($me);
+        $fy = (int)input_int('fy');
+        if (!$years || !in_array($fy, $years, true)) {
+            $fy = $years[0] ?? 0;
+        }
+        if (!$fy) {
+            abort(404);
+        }
+        audit('payroll', null, user()['name'] . ' — ' . fy_label($fy), 'view', 'Own salary statement');
+        render('payroll/statement', ['st' => salary_statement($me, $fy), 'years' => $years,
+            'yearUrl' => fn(int $y) => url('salary', ['a' => 'statement', 'fy' => $y]), 'back' => url('salary', ['a' => 'mine'])], false);
         break;
 
     case 'my_offer':

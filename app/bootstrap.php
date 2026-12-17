@@ -56,6 +56,7 @@ require APP_ROOT . '/app/leave.php';
 require APP_ROOT . '/app/salary.php';
 require APP_ROOT . '/app/offer.php';
 require APP_ROOT . '/app/payroll.php';
+require APP_ROOT . '/app/payslip.php';
 require APP_ROOT . '/app/chat.php';
 
 date_default_timezone_set(setting('timezone', 'Asia/Kolkata'));

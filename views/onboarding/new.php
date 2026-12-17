@@ -3,7 +3,7 @@ $memberRole = (int)val("SELECT id FROM roles WHERE slug = 'member'");
 $mailOn = mail_configured();
 $field = function (string $k, array $fd) {
     $id = 'f_' . $k;
-    $v = (string)old($k, '');
+    $v = (string)old($k, $fd['default'] ?? '');
     echo '<label class="form-label" for="' . $id . '">' . e($fd['label']) . '</label>';
     if (($fd['type'] ?? 'text') === 'select') {
         echo '<select class="form-select" id="' . $id . '" name="' . $k . '"><option value="">—</option>';
@@ -79,6 +79,37 @@ $field = function (string $k, array $fd) {
         <div class="col-md-4"><?php $field($k, $fd); ?></div>
       <?php endforeach; ?>
     </div>
+
+    <?php if ($withSalary): $fm = (string)old('offer_fill_mode', 'ctc'); $fm = array_key_exists($fm, salary_fill_modes()) ? $fm : 'ctc'; ?>
+    <h2 class="h6 mb-1"><i class="bi bi-cash-stack me-1"></i> <?= e(t('Salary and offer letter')) ?></h2>
+    <p class="small text-muted mb-3"><?= e(t('Optional. The salary is saved from the joining date and split into components the same way as on the salary page; you can fine-tune it there later.')) ?></p>
+    <div class="row g-3 mb-4" data-salary-quote data-quote-url="<?= e(url('salary', ['a' => 'quote'])) ?>">
+      <div class="col-md-7">
+        <div class="btn-group flex-wrap mb-2" role="group" aria-label="<?= e(t('Fill the amounts from')) ?>">
+          <?php foreach (salary_fill_modes() as $k => $label): ?>
+            <input type="radio" class="btn-check" name="offer_fill_mode" id="ofm_<?= e($k) ?>" value="<?= e($k) ?>"<?= checked($fm === $k) ?>>
+            <label class="btn btn-outline-primary btn-sm" for="ofm_<?= e($k) ?>"><?= e($label) ?></label>
+          <?php endforeach; ?>
+        </div>
+        <div class="input-group">
+          <span class="input-group-text">₹</span>
+          <input type="number" class="form-control" id="offer_fill_amount" name="offer_fill_amount" min="0" step="1" value="<?= e(old('offer_fill_amount')) ?>" aria-label="<?= e(t('Amount')) ?>" placeholder="<?= e(t('Leave empty to add the salary later')) ?>">
+        </div>
+        <div class="form-check form-switch mt-3">
+          <input class="form-check-input" type="checkbox" role="switch" id="send_offer" name="send_offer" value="1"<?= checked(old('send_offer')) ?>>
+          <label class="form-check-label" for="send_offer"><?= e(t('Email them the offer letter now')) ?></label>
+          <div class="form-text"><?= e(t('They can view, print and accept or decline it from the link, without logging in. The letter text is set in Settings → HR & Payroll.')) ?></div>
+        </div>
+        <div class="mt-2">
+          <label class="form-label small mb-1" for="offer_to"><?= e(t('Send the offer letter to')) ?></label>
+          <input type="email" class="form-control form-control-sm" id="offer_to" name="offer_to" value="<?= e(old('offer_to')) ?>" maxlength="190" placeholder="<?= e(t('Their work email, or a personal email')) ?>">
+        </div>
+      </div>
+      <div class="col-md-5">
+        <div class="card table-card"><div data-quote-box class="small text-muted p-3"><?= e(t('Enter an amount to see the gross pay, take-home and CTC.')) ?></div></div>
+      </div>
+    </div>
+    <?php endif; ?>
 
     <h2 class="h6 mb-3"><i class="bi bi-list-check me-1"></i> <?= e(t('Checklist and invite')) ?></h2>
     <div class="row g-3">

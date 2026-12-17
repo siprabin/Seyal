@@ -326,4 +326,108 @@
     type.addEventListener('change', sync);
     sync();
   });
+  // Salary form: live take-home estimate from the server, and "Fill from CTC".
+  document.querySelectorAll('[data-salary-form]').forEach(function (form) {
+    var url = form.getAttribute('data-preview-url');
+    var box = form.querySelector('[data-salary-preview]');
+    var busy = form.querySelector('[data-salary-busy]');
+    var warn = form.querySelector('[data-salary-warnings]');
+    var timer = null, seq = 0;
+    function post(fill) {
+      var data = new FormData(form);
+      if (fill) { data.append('fill', '1'); }
+      var mine = ++seq;
+      if (busy) { busy.classList.remove('d-none'); }
+      return fetch(url, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+        .then(function (j) {
+          if (mine !== seq) { return; }
+          if (j.amounts) {
+            form.querySelectorAll('[data-salary-amount]').forEach(function (inp) {
+              var id = inp.getAttribute('data-salary-amount');
+              inp.value = j.amounts[id] !== undefined ? Math.round(j.amounts[id]) : '';
+            });
+          }
+          if (warn && j.warnings !== undefined) {
+            warn.textContent = '';
+            j.warnings.forEach(function (w) {
+              var d = document.createElement('div'); d.className = 'text-warning-emphasis'; d.textContent = w; warn.appendChild(d);
+            });
+          }
+          if (box && j.html !== undefined) { box.innerHTML = j.html; }
+        })
+        .catch(function () {})
+        .then(function () { if (mine === seq && busy) { busy.classList.add('d-none'); } });
+    }
+    form.addEventListener('input', function (e) {
+      if (!e.target.name || e.target.name === 'reason' || e.target.name === 'effective_from' || e.target.name === 'fill_mode') { return; }
+      clearTimeout(timer);
+      timer = setTimeout(function () { post(false); }, 400);
+    });
+    var regime = form.querySelector('[data-salary-regime]');
+    var oldOnly = form.querySelector('[data-salary-old-only]');
+    if (regime && oldOnly) {
+      regime.addEventListener('change', function () { oldOnly.hidden = regime.value !== 'old'; post(false); });
+    }
+    var amount = form.querySelector('[name="fill_amount"]');
+    var amountLabel = form.querySelector('[data-salary-amount-label]');
+    form.querySelectorAll('[data-salary-mode]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) { return; }
+        amountLabel.textContent = form.querySelector('label[for="' + radio.id + '"]').textContent;
+        form.querySelectorAll('[data-salary-help]').forEach(function (h) { h.hidden = h.getAttribute('data-salary-help') !== radio.value; });
+        amount.value = '';
+        amount.focus();
+      });
+    });
+    var fill = form.querySelector('[data-salary-fill]');
+    if (fill) {
+      fill.addEventListener('click', function () {
+        if (!amount.value || Number(amount.value) <= 0) { amount.focus(); amount.reportValidity && amount.reportValidity(); return; }
+        post(true);
+      });
+      amount.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); fill.click(); }
+      });
+    }
+  });
+  // New joiner form: gross, take-home and CTC for the salary entered.
+  document.querySelectorAll('[data-salary-quote]').forEach(function (box) {
+    var form = box.closest('form');
+    var out = box.querySelector('[data-quote-box]');
+    var url = box.getAttribute('data-quote-url');
+    var timer = null, seq = 0;
+    function post() {
+      var data = new FormData();
+      ['_csrf', 'offer_fill_amount', 'pt_state'].forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (el) { data.append(n, el.value); }
+      });
+      var mode = form.querySelector('[name="offer_fill_mode"]:checked');
+      data.append('offer_fill_mode', mode ? mode.value : 'ctc');
+      var mine = ++seq;
+      fetch(url, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+        .then(function (j) { if (mine === seq && j.html !== undefined) { out.innerHTML = j.html; } })
+        .catch(function () {});
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(post, 400); }
+    form.addEventListener('input', function (e) {
+      var n = e.target.name;
+      if (n === 'offer_fill_amount' || n === 'offer_fill_mode' || n === 'pt_state') { later(); }
+    });
+    form.addEventListener('change', function (e) {
+      if (e.target.name === 'offer_fill_mode' || e.target.name === 'pt_state') { later(); }
+    });
+    var amt = form.querySelector('[name="offer_fill_amount"]');
+    if (amt) {
+      amt.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); post(); } });
+      if (amt.value) { post(); }
+    }
+    var send = form.querySelector('#send_offer');
+    if (send && amt) {
+      send.addEventListener('change', function () { amt.required = send.checked; });
+      amt.required = send.checked;
+    }
+  });
 })();

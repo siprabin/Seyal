@@ -267,7 +267,9 @@ switch ($action) {
         onboarding_require_manage();
         $roles = onboarding_roles();
         $templates = onboarding_templates('onboarding');
-        $empFields = array_intersect_key(hr_fields(), array_flip(['employee_code', 'employment_type', 'work_location', 'probation_end']));
+        $empFields = array_intersect_key(hr_fields(), array_flip(['employee_code', 'employment_type', 'work_location', 'probation_end', 'pt_state']));
+        $empFields['pt_state']['default'] = (string)setting('default_pt_state', '');
+        $withSalary = hr_ready() && salary_can_manage();
         if (is_post()) {
             $roleId = (int)input('role_id');
             $d = [
@@ -316,6 +318,22 @@ switch ($action) {
             if (($emp['employee_code'] ?? '') !== '' && hr_employee_code_taken($emp['employee_code'], 0)) {
                 $errors[] = t('Employee ID :code is already used by someone else.', ['code' => $emp['employee_code']]);
             }
+            // Salary and offer letter (payroll people only): filled the same way as on the salary page.
+            $fillMode = (string)input('offer_fill_mode', 'ctc');
+            $fillMode = array_key_exists($fillMode, salary_fill_modes()) ? $fillMode : 'ctc';
+            $fillRaw = str_replace([',', ' ', '₹'], '', (string)input('offer_fill_amount', ''));
+            $fillAmount = $withSalary && is_numeric($fillRaw) && (float)$fillRaw > 0 ? round(min((float)$fillRaw, 1e9)) : 0.0;
+            $sendOffer = $withSalary && input('send_offer');
+            $offerTo = mb_strtolower(trim((string)input('offer_to', '')));
+            if ($withSalary && $fillRaw !== '' && $fillAmount <= 0) {
+                $errors[] = t('Please enter the salary as an amount more than 0, or leave it empty.');
+            }
+            if ($sendOffer && $fillAmount <= 0) {
+                $errors[] = t('Enter their salary to send the offer letter.');
+            }
+            if ($sendOffer && $offerTo !== '' && !filter_var($offerTo, FILTER_VALIDATE_EMAIL)) {
+                $errors[] = t('Please enter a valid email address for the offer letter.');
+            }
             if (!val("SELECT 1 FROM onboarding_templates WHERE id = ? AND kind = 'onboarding'", [$tplId])) {
                 $tplId = (int)(onboarding_default_template('onboarding')['id'] ?? 0);
             }
@@ -343,6 +361,25 @@ switch ($action) {
                 throw $e;
             }
 
+            if ($fillAmount > 0) {
+                $who = salary_person($id) + ['regime' => 'new', 'other_income' => 0, 'deductions' => 0];
+                [$amounts] = salary_fill($fillMode, $fillAmount, salary_components(true), $who, salary_rules());
+                $sal = ['fill_mode' => $fillMode, 'fill_amount' => $fillAmount, 'amounts' => $amounts, 'tax_regime' => 'new',
+                    'other_income' => 0.0, 'deductions' => 0.0, 'ctc_annual' => $fillMode === 'ctc' ? $fillAmount : 0.0];
+                salary_save($id, $joining, salary_with_ctc($id, $sal), t('Joining'));
+                audit('salary', $id, $d['name'] . ' — ' . $joining, 'create', t('Joining'));
+            }
+            if ($sendOffer) {
+                [$offerId, $err, $link] = offer_send($id, $offerTo !== '' ? $offerTo : $d['email']);
+                if ($offerId && $err) {
+                    $_SESSION['offer_link'][$offerId] = $link;
+                    flash('warning', t('The offer letter could not be emailed. Open their salary page to copy the link and send it another way.'));
+                } elseif ($offerId) {
+                    flash('success', t('Offer letter sent to :email.', ['email' => $offerTo !== '' ? $offerTo : $d['email']]));
+                } else {
+                    flash('danger', $err);
+                }
+            }
             $person = row('SELECT * FROM users WHERE id = ?', [$id]);
             if (input('send_invite')) {
                 if ($err = onboarding_send_invite($person, $joining)) {
@@ -362,7 +399,7 @@ switch ($action) {
         }
         render('onboarding/new', [
             'pageTitle' => t('New joiner'), 'roles' => $roles, 'templates' => $templates, 'empFields' => $empFields,
-            'departments' => all_departments(), 'managers' => active_users(),
+            'departments' => all_departments(), 'managers' => active_users(), 'withSalary' => $withSalary,
         ]);
         break;
 

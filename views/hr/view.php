@@ -18,6 +18,9 @@ $post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
     <?php if (!$isSelf && hr_can_view()): ?>
       <a href="<?= e(url('leave', ['a' => 'person', 'id' => $pid])) ?>" class="btn btn-outline-secondary"><i class="bi bi-airplane"></i> <?= e(t('Leave')) ?></a>
     <?php endif; ?>
+    <?php if (!$isSelf && salary_can_view()): ?>
+      <a href="<?= e(url('salary', ['a' => 'person', 'id' => $pid])) ?>" class="btn btn-outline-secondary"><i class="bi bi-cash-stack"></i> <?= e(t('Salary')) ?></a>
+    <?php endif; ?>
     <?php if ($hasSensitive): ?>
       <?php if ($revealed): ?>
         <form method="post" action="<?= $post('hide') ?>"><?= csrf_field() ?><button class="btn btn-outline-secondary"><i class="bi bi-eye-slash"></i> <?= e(t('Hide numbers')) ?></button></form>

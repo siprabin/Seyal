@@ -31,6 +31,7 @@ $routes = [
     'about'       => 'about',
     'help'        => 'help',
     'hr'          => 'hr',
+    'onboarding'  => 'onboarding',
     'org'         => 'org',
     'chat'        => 'chat',
     'myday'       => 'myday',

@@ -76,11 +76,23 @@ switch ($page) {
             if (!$error) {
                 update('users', ['password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'failed_logins' => 0, 'locked_until' => null, 'updated_at' => now()], ['id' => $reset['user_id']]);
                 q('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL', [now(), $reset['user_id']]);
-                audit_raw((int)$reset['user_id'], $reset['name'], 'user', (int)$reset['user_id'], $reset['name'], 'password_reset', null, null, null, 'Via emailed link');
-                flash('success', t('Your password has been changed. Please log in.'));
+                audit_raw((int)$reset['user_id'], $reset['name'], 'user', (int)$reset['user_id'], $reset['name'], 'password_reset', null, null, null, ($reset['kind'] ?? 'reset') === 'invite' ? 'Via invite link' : 'Via emailed link');
+                $invite = ($reset['kind'] ?? 'reset') === 'invite';
+                flash('success', $invite ? t('Your password is set. Please log in.') : t('Your password has been changed. Please log in.'));
                 redirect(url('login'));
             }
         }
-        render('auth/reset', ['pageTitle' => t('Reset password'), 'reset' => $reset, 'token' => $token, 'error' => $error], 'auth_layout');
+        // An invite link (new joiner) and a forgotten-password link use the same page with different words.
+        $invite = false;
+        if ($reset) {
+            $invite = ($reset['kind'] ?? 'reset') === 'invite';
+        } elseif ($token !== '') {
+            try {
+                $invite = (bool)val("SELECT 1 FROM password_resets WHERE token_hash = ? AND kind = 'invite'", [hash('sha256', $token)]);
+            } catch (PDOException $e) {
+                $invite = false; // database update (migration 014) not run yet
+            }
+        }
+        render('auth/reset', ['pageTitle' => $invite ? t('Set your password') : t('Reset password'), 'reset' => $reset, 'token' => $token, 'error' => $error, 'invite' => $invite], 'auth_layout');
         break;
 }

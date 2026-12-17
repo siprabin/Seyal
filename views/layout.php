@@ -26,10 +26,13 @@ $perfNav = [
     ['appraisals', 'bi-award', t('Appraisals'), !$updatePending],
     ['reports', 'bi-file-earmark-bar-graph', t('Reports'), can('reports.view') && !$updatePending],
 ];
+$obMenu = !$updatePending && hr_ready() && onboarding_menu_visible();
+$obMine = !$updatePending && hr_ready() && val("SELECT 1 FROM onboarding_cases WHERE user_id = ? AND status = 'open' LIMIT 1", [$u['id']]);
 $peopleNav = [
     ['users', 'bi-people', t('Users'), can('users.view')],
     ['orgchart', 'bi-diagram-3', t('Org Chart'), can('users.view')],
     ['hr', 'bi-person-vcard', t('Employee records'), hr_can_view() && !$updatePending, hr_can_manage() && !$updatePending ? hr_pending_count() : 0],
+    ['onboarding', 'bi-person-plus', t('Onboarding'), $obMenu, $obMenu ? onboarding_due_count() : 0],
     ['departments', 'bi-collection', t('Departments'), can('departments.manage')],
 ];
 $adminNav = [
@@ -144,6 +147,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
             <?php endforeach; ?>
             <li class="d-sm-none"><?= mode_switch() ?></li>
             <?php if (!$updatePending && hr_ready()): ?><li><a class="dropdown-item" href="<?= e(url('hr', ['a' => 'me'])) ?>"><i class="bi bi-person-vcard me-2"></i><?= e(t('My employee details')) ?></a></li><?php endif; ?>
+            <?php if ($obMine): ?><li><a class="dropdown-item" href="<?= e(url('onboarding', ['a' => 'me'])) ?>"><i class="bi bi-list-check me-2"></i><?= e(t('My onboarding')) ?></a></li><?php endif; ?>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="<?= e(url('logout')) ?>"><?= csrf_field() ?>

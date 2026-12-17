@@ -60,7 +60,19 @@ if ($teamIds = team_member_ids()) {
     ];
 }
 
+// A new joiner sees their onboarding checklist instead of the plain "complete your details" reminder.
+$myOnboarding = null;
+if (hr_ready() && ($case = onboarding_open_case(uid()))) {
+    onboarding_sync(uid());
+    $tasks = onboarding_tasks((int)$case['id']);
+    $myOnboarding = [
+        'case' => $case, 'pct' => onboarding_progress($tasks),
+        'todo' => array_values(array_filter($tasks, fn($t) => $t['owner'] === 'employee' && $t['done_at'] === null)),
+    ];
+}
+
 render('dashboard/index', [
+    'myOnboarding' => $myOnboarding,
     'myDay' => $myDay, 'myDayTotals' => $myDayTotals, 'teamToday' => $teamToday,
     'pageTitle' => t('Dashboard'),
     'mine' => $mine, 'myTasks' => $myTasks, 'projects' => $projects, 'progress' => $progress,

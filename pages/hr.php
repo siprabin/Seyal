@@ -104,6 +104,13 @@ switch ($action) {
             'revealed' => hr_revealed($pid),
             'verifier' => $profile['verified_by'] ? user_name((int)$profile['verified_by']) : '',
             'docs' => rows('SELECT d.*, u.name AS uploader FROM hr_documents d LEFT JOIN users u ON u.id = d.uploaded_by WHERE d.user_id = ? ORDER BY d.created_at DESC', [$pid]),
+            'checklists' => rows(
+                "SELECT c.*, (SELECT COUNT(*) FROM onboarding_tasks t WHERE t.case_id = c.id) AS total,
+                        (SELECT COUNT(*) FROM onboarding_tasks t WHERE t.case_id = c.id AND t.done_at IS NOT NULL) AS done
+                 FROM onboarding_cases c WHERE c.user_id = ? AND (c.status <> 'cancelled' OR ? = 1) ORDER BY c.id DESC",
+                [$pid, hr_can_manage() ? 1 : 0]
+            ),
+            'employment' => hr_employment($pid),
         ]);
         break;
 
@@ -161,8 +168,20 @@ switch ($action) {
                 remember_old();
                 redirect(url('hr', ['a' => 'edit', 'id' => $pid]));
             }
+            $prevExit = (string)(hr_employment($pid)['exit_date'] ?? '');
             $changed = hr_store($pid, $new);
             $values = hr_values($pid);
+            // A new last working day starts the exit checklist (or moves an open one).
+            $newExit = (string)($values['exit_date'] ?? '');
+            if ($hrMode && $newExit !== '' && $newExit !== $prevExit) {
+                if ($exitCase = onboarding_open_case($pid, 'offboarding')) {
+                    update('onboarding_cases', ['start_date' => $newExit], ['id' => $exitCase['id']]);
+                } elseif ($tpl = onboarding_default_template('offboarding')) {
+                    $caseId = onboarding_start($pid, 'offboarding', (int)$tpl['id'], $newExit);
+                    onboarding_notify_manager($caseId);
+                    flash('info', t('The exit checklist has been started.'));
+                }
+            }
             if ($changed) {
                 audit('employee', $pid, $person['name'], 'update', t('Changed: :list', ['list' => implode(', ', $changed)]));
             }
@@ -305,6 +324,7 @@ switch ($action) {
             'mime' => $mime, 'size_bytes' => (int)$f['size'], 'uploaded_by' => uid(), 'created_at' => now(),
         ]);
         audit('employee', $pid, $person['name'], 'upload', $types[$type] . ': ' . $original);
+        onboarding_sync($pid);
         flash('success', t('File uploaded.'));
         redirect($go);
 
@@ -328,6 +348,7 @@ switch ($action) {
             @unlink($path);
             q('DELETE FROM hr_documents WHERE id = ?', [$doc['id']]);
             audit('employee', $pid, $person['name'], 'delete_file', $label);
+            onboarding_sync($pid);
             flash('success', t('File deleted.'));
             redirect($back($pid) . '#documents');
         }

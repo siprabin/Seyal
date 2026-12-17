@@ -10,7 +10,33 @@ $greet = $hour < 12 ? t('Good morning, :name', ['name' => $first]) : ($hour < 17
     <div class="date small mt-1"><i class="bi bi-calendar3 me-1"></i><?= e(fmt_date(today())) ?></div>
   </div>
 </div>
-<?php $hrMine = hr_ready() ? hr_profile((int)$u['id']) : null; ?>
+<?php $hrMine = hr_ready() && !$myOnboarding ? hr_profile((int)$u['id']) : null; ?>
+<?php if ($myOnboarding): $ob = $myOnboarding; ?>
+  <div class="card mb-3 border-primary">
+    <div class="card-body">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <i class="bi bi-emoji-smile fs-4 text-primary"></i>
+        <div class="flex-grow-1">
+          <div class="fw-semibold"><?= e(t('Welcome aboard! Here is what to do in your first days.')) ?></div>
+          <div class="small text-muted"><?= e(t('Joining date')) ?>: <?= e(fmt_date($ob['case']['start_date'])) ?></div>
+        </div>
+        <a href="<?= e(url('onboarding', ['a' => 'view', 'id' => $ob['case']['id']])) ?>" class="btn btn-sm btn-primary"><?= e(t('Open my onboarding')) ?></a>
+      </div>
+      <div class="d-flex justify-content-between small mb-1"><span><?= e(t('Onboarding')) ?></span><strong><?= (int)$ob['pct'] ?>%</strong></div>
+      <?= progress_bar((int)$ob['pct']) ?>
+      <?php if ($ob['todo']): ?>
+        <ul class="list-unstyled small mt-3 mb-0 d-grid gap-1">
+          <?php foreach (array_slice($ob['todo'], 0, 5) as $tk): $late = $tk['due_date'] && $tk['due_date'] < today(); ?>
+            <li><i class="bi bi-circle me-1 text-muted"></i><?= e($tk['title']) ?>
+              <?php if ($tk['due_date']): ?><span class="<?= $late ? 'text-danger' : 'text-muted' ?>"> · <?= e(t('by :date', ['date' => fmt_date($tk['due_date'])])) ?></span><?php endif; ?></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="small text-success mt-3 mb-0"><i class="bi bi-check2-circle"></i> <?= e(t('You have done all your steps. The rest are for your manager, HR and IT.')) ?></p>
+      <?php endif; ?>
+    </div>
+  </div>
+<?php endif; ?>
 <?php if ($hrMine && !$hrMine['locked'] && in_array($hrMine['status'], ['none', 'draft', 'changes'], true)): ?>
   <div class="alert alert-<?= $hrMine['status'] === 'changes' ? 'warning' : 'info' ?> d-flex flex-wrap align-items-center gap-2">
     <i class="bi bi-person-vcard fs-5"></i>

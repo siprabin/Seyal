@@ -103,6 +103,8 @@ function audit_action_label(string $action): string
         'download' => 'Downloaded file', 'export' => 'Exported', 'lock' => 'Locked', 'unlock' => 'Unlocked',
         'archive' => 'Archived', 'unarchive' => 'Restored', 'add_member' => 'Added people', 'remove_member' => 'Removed a person',
         'remove_message' => 'Removed a message',
+        'invite' => 'Sent invite', 'start_checklist' => 'Started checklist', 'complete_checklist' => 'Completed checklist',
+        'cancel_checklist' => 'Cancelled checklist', 'step_done' => 'Completed a step', 'step_undone' => 'Reopened a step',
     ][$action] ?? $action);
 }
 
@@ -112,6 +114,6 @@ function audit_entity_label(string $type): string
         'project' => 'Project', 'task' => 'Task', 'user' => 'User', 'client' => 'Client',
         'department' => 'Department', 'settings' => 'Settings', 'role' => 'Role', 'system' => 'System',
         'workday' => 'Work day', 'ai_tool' => 'AI tool', 'appraisal' => 'Appraisal', 'review' => 'Weekly review',
-        'employee' => 'Employee record', 'channel' => 'Chat channel',
+        'employee' => 'Employee record', 'channel' => 'Chat channel', 'checklist_template' => 'Checklist template',
     ][$type] ?? $type);
 }

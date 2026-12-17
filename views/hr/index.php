@@ -5,6 +5,7 @@
       <a href="<?= e(url('settings', ['tab' => 'payroll'])) ?>" class="btn btn-outline-secondary"><i class="bi bi-cash-coin"></i> <?= e(t('HR & Payroll settings')) ?></a>
     <?php endif; ?>
     <?php if (hr_can_manage()): ?>
+      <a href="<?= e(url('onboarding', ['a' => 'new'])) ?>" class="btn btn-primary"><i class="bi bi-person-plus"></i> <?= e(t('New joiner')) ?></a>
       <a href="<?= e(url('hr', ['a' => 'export', 'show' => $f['show'] === 'all' ? 'all' : null])) ?>" class="btn btn-outline-secondary"
          data-confirm="<?= e(t('This file contains Aadhaar, PAN and bank details. Keep it safe and delete it when you are done.')) ?>"><i class="bi bi-file-earmark-excel"></i> <?= e(t('Export to Excel')) ?></a>
     <?php endif; ?>

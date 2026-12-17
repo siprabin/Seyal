@@ -51,6 +51,8 @@ require APP_ROOT . '/app/backup.php';
 require APP_ROOT . '/app/tour.php';
 require APP_ROOT . '/app/hr.php';
 require APP_ROOT . '/app/onboarding.php';
+require APP_ROOT . '/app/attendance.php';
+require APP_ROOT . '/app/leave.php';
 require APP_ROOT . '/app/chat.php';
 
 date_default_timezone_set(setting('timezone', 'Asia/Kolkata'));

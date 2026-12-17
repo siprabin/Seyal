@@ -21,20 +21,6 @@ if (!in_array($tab, $tabs, true)) {
     $tab = $tabs[0];
 }
 
-/** Save settings and log which keys changed (never the secret values). */
-function save_settings(array $values, array $secretKeys = []): void
-{
-    $u = user();
-    foreach ($values as $k => $v) {
-        $old = setting($k);
-        if ((string)$old === (string)$v) {
-            continue;
-        }
-        set_setting($k, $v);
-        $secret = in_array($k, $secretKeys, true);
-        audit_raw((int)$u['id'], $u['name'], 'settings', null, $k, 'update', 'setting', $secret ? '••••' : $old, $secret ? '••••' : $v);
-    }
-}
 
 if (is_post()) {
     switch ($action) {
@@ -87,19 +73,10 @@ if (is_post()) {
 
         case 'daily':
             $roles = array_values(array_intersect((array)($_POST['daylog_roles'] ?? []), [ROLE_SENIOR, ROLE_DEPT_HEAD, ROLE_MANAGER, ROLE_MEMBER]));
-            $days = array_values(array_intersect(array_map('intval', (array)($_POST['working_days'] ?? [])), range(1, 7)));
             $time = fn($k, $d) => preg_match('/^\d{2}:\d{2}$/', (string)input($k)) ? (string)input($k) : $d;
-            $holidayLines = [];
-            foreach (preg_split('/\r?\n/', (string)input('holidays', '')) as $line) {
-                if (preg_match('/^\s*(\d{4}-\d{2}-\d{2})\s*(.*)$/', $line, $m)) {
-                    $holidayLines[] = trim($m[1] . ' ' . mb_substr(trim($m[2]), 0, 80));
-                }
-            }
-            sort($holidayLines);
+            // Working days and holidays are saved on the Attendance settings and holidays pages.
             save_settings([
                 'daylog_roles'        => implode(',', $roles),
-                'working_days'        => implode(',', $days),
-                'holidays'            => implode("\n", $holidayLines),
                 'remind_start_time'   => $time('remind_start_time', '11:00'),
                 'remind_close_time'   => $time('remind_close_time', '19:00'),
                 'digest_time'         => $time('digest_time', '19:30'),

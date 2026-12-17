@@ -20,6 +20,13 @@ $taskOption = function ($t) use ($selTask) {
   </div>
 </div>
 
+<?php if (!empty($away['type'])): ?>
+  <div class="alert alert-info d-flex align-items-center gap-2 py-2">
+    <i class="bi bi-house"></i>
+    <span><strong><?= e($away['type']['name']) ?></strong><?= $away['half'] ? ' · ' . e(leave_halves()[$away['half']]) : '' ?> — <?= e(t('approved. Start and close your day as usual; it counts as a working day.')) ?></span>
+  </div>
+<?php endif; ?>
+
 <?php foreach ($otherOpen as $o): ?>
   <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
     <i class="bi bi-unlock"></i> <?= e(t('Your day for :date is open again. Add any missing work and close it.', ['date' => fmt_date($o['work_date'])])) ?>
@@ -44,10 +51,18 @@ $taskOption = function ($t) use ($selTask) {
   </div>
 
 <?php elseif (in_array($status, ['missed', 'leave'], true)): ?>
-  <div class="card"><div class="card-body">
+  <div class="card mb-3"><div class="card-body">
     <?= badge(work_day_statuses(), $status) ?>
-    <p class="mb-0 mt-2 text-muted"><?= e($status === 'leave' ? t('You were marked on leave for this day.') : t('You did not start your day on this date.')) ?></p>
+    <?php if ($leaveType): ?><span class="badge bg-light text-dark border"><?= e($leaveType['name']) ?><?= $day['leave_half'] ? ' · ' . e(leave_halves()[$day['leave_half']]) : '' ?></span><?php endif; ?>
+    <p class="mb-0 mt-2 text-muted"><?= e($status === 'leave' ? ($day['leave_half'] ? t('You are on leave for half of this day.') : t('You were marked on leave for this day.')) : t('You did not start your day on this date.')) ?></p>
+    <?php if ($status === 'leave' && $day['leave_half'] && $isToday): ?>
+      <form method="post" action="<?= e(url('myday', ['a' => 'start'])) ?>" class="mt-3"<?= location_form_attr() ?>>
+        <?= csrf_field() ?>
+        <button class="btn btn-success"><i class="bi bi-play-circle"></i> <?= e(t('Start Day')) ?></button>
+      </form>
+    <?php endif; ?>
   </div></div>
+  <?php require APP_ROOT . '/views/myday/_correction.php'; ?>
 
 <?php elseif ($status !== 'open'): ?>
   <!-- Closed -->
@@ -59,8 +74,10 @@ $taskOption = function ($t) use ($selTask) {
         <div class="small text-muted"><?= e(t('Started')) ?> <?= e(fmt_time($day['started_at'])) ?> · <?= e(t('Closed')) ?> <?= e(fmt_time($day['closed_at'])) ?></div>
       </div>
       <?= badge(work_day_statuses(), $status) ?>
+      <?php if ($leaveType): ?><span class="badge bg-light text-dark border"><?= e($leaveType['name']) ?><?= $day['leave_half'] ? ' · ' . e(leave_halves()[$day['leave_half']]) : '' ?></span><?php endif; ?>
     </div>
   </div>
+  <?php require APP_ROOT . '/views/myday/_correction.php'; ?>
   <?php $editable = false; $dayDate = $date; require APP_ROOT . '/views/partials/day_entries.php'; ?>
   <?php if ($day['note']): ?><div class="card"><div class="card-body"><strong><?= e(t('Notes')) ?>:</strong> <span style="white-space:pre-wrap"><?= e($day['note']) ?></span></div></div><?php endif; ?>
 

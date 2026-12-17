@@ -15,6 +15,9 @@ $post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
   <h1 class="d-flex align-items-center gap-2 flex-wrap"><?= avatar($person['name']) ?> <?= e($isSelf ? t('My employee details') : $person['name']) ?>
     <?= hr_status_badge($status) ?><?php if ($profile['locked']): ?> <span class="badge bg-dark"><i class="bi bi-lock-fill"></i> <?= e(t('Locked')) ?></span><?php endif; ?></h1>
   <div class="actions d-flex flex-wrap gap-2">
+    <?php if (!$isSelf && hr_can_view()): ?>
+      <a href="<?= e(url('leave', ['a' => 'person', 'id' => $pid])) ?>" class="btn btn-outline-secondary"><i class="bi bi-airplane"></i> <?= e(t('Leave')) ?></a>
+    <?php endif; ?>
     <?php if ($hasSensitive): ?>
       <?php if ($revealed): ?>
         <form method="post" action="<?= $post('hide') ?>"><?= csrf_field() ?><button class="btn btn-outline-secondary"><i class="bi bi-eye-slash"></i> <?= e(t('Hide numbers')) ?></button></form>

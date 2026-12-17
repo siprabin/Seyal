@@ -16,6 +16,7 @@ $sections = [
     'perf'      => 'Performance and appraisals',
     'hr'        => 'Your employee details (HR)',
     'onboarding' => 'Onboarding and exit checklists',
+    'leave'     => 'Leave and attendance',
     'reports'   => 'Reports and exports',
     'clients'   => 'Clients and the client portal',
     'admin'     => 'For administrators',
@@ -50,7 +51,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
       <li><strong>Blockers</strong> — anything stopping you; your manager sees it in Team Day.</li>
     </ul>
     You can edit or delete entries until the day is closed.</li>
-  <li><strong>Close Day</strong> — click <em>Close Day</em>, check the summary, add an optional note and confirm. The day is locked, the summary is emailed to your manager (and posted to Microsoft Teams if set up). If you logged no work, a note explaining why is required.</li>
+  <li><strong>Close Day</strong> — click <em>Close Day</em>, check the summary, add an optional note and confirm. The day is locked, the summary is emailed to your manager (and posted to Microsoft Teams if set up). If you logged no work, a note explaining why is required (only for roles that log their work).</li>
 </ol>
 <p>Reminders arrive if you have not started your day by the start time or closed it by the evening. Days left open are closed automatically late at night and flagged. If you need to add something to a closed day, ask your manager to <strong>reopen</strong> it. <strong>My past days</strong> (on My Day) shows your history.</p>
 
@@ -107,7 +108,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
 
 <h2 id="managers">For managers <?= $who('Managers') ?></h2>
 <h3>Team Day</h3>
-<p>Who has started, closed, not started, is on leave or started late — with hours, AI time and blockers for each person. A <i class="bi bi-geo-alt-fill"></i> pin next to a time shows where the day was started or closed (when location is switched on); click it to open the map. Click a name to see that person's day. From there you can <strong>Reopen</strong> a closed day (with a reason) or use <strong>Mark leave</strong>.</p>
+<p>Who has started, closed, not started, is on leave or started late — with hours, AI time and blockers for each person. A <i class="bi bi-geo-alt-fill"></i> pin next to a time shows where the day was started or closed (when location is switched on); click it to open the map. Click a name to see that person's day. From there you can <strong>Reopen</strong> a closed day (with a reason) or use <strong>Mark leave</strong> (see <a href="#leave">Leave and attendance</a>).</p>
 <h3>Project Pulse</h3>
 <p>Every project at a glance: % done, target date vs <strong>forecast</strong> date (from the last 4 weeks' pace), and 🟢 on track / 🟡 at risk / 🔴 off track. Also today's attendance, overdue tasks and weekly AI use.</p>
 <h3>Task ratings and weekly reviews</h3>
@@ -159,6 +160,34 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Checklist templates</strong> sets the steps. For each step choose who does it, how it gets done (ticked, details sent, details verified, a document uploaded, or read and accepted) and the day it is due: a negative number means before the joining date or last working day. Changing a template does not change checklists already started.</li>
 </ul>
 
+<h2 id="leave">Leave and attendance</h2>
+<p>Everyone's attendance comes from <strong>Start Day</strong> and <strong>Close Day</strong>. Working days, weekly offs and holidays decide which days count, and leave is asked for and approved in Seyal.</p>
+<h3>Taking leave</h3>
+<ol>
+  <li>Open <strong>Leave</strong> in the side menu. The cards show what you have left of each type this leave year, what you have taken and what is waiting for approval.</li>
+  <li>Click <strong>Apply for leave</strong>, choose the type and the dates, and add a reason if you like. For one date you can ask for the first or second half only (if that type allows half days). Holidays and weekly offs inside the dates are not counted.</li>
+  <li>The request goes to your manager (your <em>Reports to</em>; if there is nobody, HR). You get an email when it is approved or rejected.</li>
+  <li>You can withdraw a request while it waits, and cancel approved leave that has not started yet. The days go back to your balance.</li>
+</ol>
+<p><strong>Leave types:</strong> paid types (for example casual, sick and earned leave) need enough balance. <em>Loss of pay</em> needs no balance but those days are not paid. Quotas are given at the start of the leave year (a share of it if you join during the year) or a little each month; some types carry unused days into the next year. Some types have a <em>monthly limit</em>: the most days you can take in one calendar month; days not used in a month are not added to the next.</p>
+<p><strong>Work from home (working day types):</strong> some types, such as work from home, are asked for and approved like leave but are not leave. On those days you still click <strong>Start Day</strong> and <strong>Close Day</strong> as usual (and log your work if you normally do), and the day counts as a working day.</p>
+<h3>Forgot to start or close your day?</h3>
+<p>Open the day from <strong>My Day → My past days</strong> and click <strong>Ask to correct this day</strong>. Enter the times you really worked and a reason. When your manager approves, the day is changed to those times. On a day of half-day leave, click <em>Start Day</em> as usual for the half you work.</p>
+<h3>For managers <?= $who('Managers') ?></h3>
+<ul>
+  <li>The red number next to <strong>Leave</strong> counts leave requests and day corrections waiting for you. Open <strong>Leave → To approve</strong>; you can approve, or reject with a note. The request page also shows who else in the team is away at the same time.</li>
+  <li>On <strong>Team Day</strong>, <strong>Mark leave</strong> lets you choose the leave type for someone who did not come in. It is recorded as one approved day of leave and taken from their balance; <em>Undo leave</em> gives it back.</li>
+  <li><strong>People → Attendance</strong> shows your team's month.</li>
+</ul>
+<h3>For HR <?= $who('HR') ?></h3>
+<ul>
+  <li><strong>People → Attendance</strong> is the monthly sheet: one row per person, one column per day. <strong>P</strong> present, <strong>HD</strong> half day, <strong>A</strong> absent, the leave code (CL, SL, EL…; ½ for half a day), <strong>LOP</strong> unpaid leave, <strong>H</strong> holiday and <strong>WO</strong> weekly off; a dot marks a late start. The totals show present days, paid leave, loss-of-pay days and <strong>payable days</strong> (present + paid leave + holidays and weekly offs). <strong>Excel</strong> downloads the sheet.</li>
+  <li>A day counts as present when the time between Start and Close reaches the <em>full day</em> hours, and as a half day when it reaches the <em>half day</em> hours (set in <strong>Attendance → Settings</strong>, with the working days, the late-start time, whose attendance is tracked and the month the leave year starts). Days closed automatically count as present; check them and change them if needed.</li>
+  <li>Click a day to see what was recorded and to <strong>change how it counts</strong> (present, half day or absent) with a reason. For leave, add a leave request instead so the balance is right.</li>
+  <li><strong>Lock month</strong> (once the month is over) makes it final for payroll: nobody can change its days, leave or corrections. Decide waiting requests first. You can unlock it if something must be fixed.</li>
+  <li><strong>Attendance → Holidays</strong>: add or remove holidays for each year. Nobody is marked absent on a holiday and leave does not count it.</li>
+  <li><strong>Leave → Balances</strong> lists everyone's balance; open a name to see every credit and debit, <strong>adjust a balance</strong> (opening balance, compensatory day off) or <strong>add leave</strong> that is approved at once. <strong>Leave types</strong> sets the codes, quotas, how they are given, carry forward, the monthly limit and half days. Tick <strong>Working day</strong> for a type such as work from home: it is approved like leave but the person still starts and closes the day and counts as present (a blue dot on the sheet). With <em>Only what HR adds</em> it has no balance and only the monthly limit applies.</li>
+</ul>
 <h2 id="reports">Reports and exports</h2>
 <p><strong>Reports</strong> offers Timesheets, AI usage, Project status, Performance and Attendance, filtered by period, person, department or project. Export to <strong>Excel</strong>, <strong>CSV</strong> or <strong>PDF</strong> (choose <em>Save as PDF</em> in the print window). In Excel and CSV, hours are decimal numbers (1 h 20 min = 1.33) so they can be added up.</p>
 
@@ -174,7 +203,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
     <ul>
       <li><em>General</em> — company name, time zone, date format, default language for new users.</li>
       <li><em>Email</em> and <em>Microsoft Teams</em> — where Close Day summaries and digests go (each has a test button).</li>
-      <li><em>Daily work</em> — who logs their day, working days, holidays, reminder times, and <strong>Location at Start Day and Close Day</strong> (Off / Ask / Required; needs HTTPS).</li>
+      <li><em>Daily work</em> — who logs their day, reminder times, and <strong>Location at Start Day and Close Day</strong> (Off / Ask / Required; needs HTTPS). Working days and holidays are under <strong>People → Attendance</strong>.</li>
       <li><em>Performance</em>, <em>File uploads</em>, <em>Backup</em> (back up now, nightly backups), <em>Demo data</em>, <em>System</em> (version, scheduler, <strong>Run database updates</strong> after an upgrade).</li>
     </ul></li>
   <li><strong>Audit Log</strong> — every change: who, what and when.</li>
@@ -189,6 +218,8 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <dd>Allow location for the site (🔒 icon next to the address → Location → Allow) and make sure location is on in your phone. Browsers only share location on <strong>https://</strong> addresses (or localhost). If it still fails, tell your administrator.</dd>
   <dt>I can't see "Add task" on a project.</dt>
   <dd>Only project managers can add tasks, unless the project has <em>Team members can add their own tasks</em> switched on and you are on its team.</dd>
+  <dt>I forgot to start or close my day.</dt>
+  <dd>Open the day from My Day → My past days and click <em>Ask to correct this day</em> (see <a href="#leave">Leave and attendance</a>).</dd>
   <dt>I closed my day too early.</dt>
   <dd>Ask your manager to reopen it from Team Day.</dd>
   <dt>I can't see my performance score.</dt>

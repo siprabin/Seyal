@@ -30,7 +30,7 @@ switch ($action) {
                 $s = 'none';
             }
             $counts[$s] = ($counts[$s] ?? 0) + 1;
-            if ($r['started_at'] && date('H:i', strtotime($r['started_at'])) > time_setting('remind_start_time', '11:00')) {
+            if ($r['started_at'] && date('H:i', strtotime($r['started_at'])) > late_after_time()) {
                 $counts['late']++;
             }
             $counts['hours'] += (float)$r['hours'];
@@ -76,6 +76,8 @@ switch ($action) {
             flash('danger', t('Please give a reason for reopening.'));
         } elseif (!in_array($day['status'], ['closed', 'auto_closed'], true)) {
             flash('warning', t('Only a closed day can be reopened.'));
+        } elseif (attendance_locked($day['work_date'])) {
+            flash('danger', t('Attendance for this month is locked for payroll. Please ask HR.'));
         } else {
             reopen_day($day, $reason);
             flash('success', t(':name can now add to this day and close it again.', ['name' => $day['user_name']]));
@@ -93,23 +95,38 @@ switch ($action) {
         }
         $existing = get_work_day($userId, $date);
         $name = user_name($userId);
-        if ($existing && !in_array($existing['status'], ['missed', 'leave'], true)) {
+        $back = url('team', ['date' => $date]);
+        if (attendance_locked($date)) {
+            flash('danger', t('Attendance for this month is locked for payroll. Please ask HR.'));
+        } elseif ($existing && !in_array($existing['status'], ['missed', 'leave'], true)) {
             flash('warning', t('This person already started work that day.'));
         } elseif ($existing && $existing['status'] === 'leave') {
-            q('DELETE FROM work_days WHERE id = ?', [$existing['id']]);
-            audit('workday', (int)$existing['id'], "$name — $date", 'update', 'Leave removed');
+            $req = $existing['leave_request_id'] ? leave_request((int)$existing['leave_request_id']) : null;
+            if ($req && $req['from_date'] !== $req['to_date']) {
+                flash('warning', t('This day is part of a longer leave request. Cancel it from the request.'));
+                redirect(url('leave', ['a' => 'view', 'id' => $req['id']]));
+            }
+            if ($req) {
+                leave_cancel($req, t('Removed from Team Day'));
+            } else {
+                q('DELETE FROM work_days WHERE id = ?', [$existing['id']]);
+                audit('workday', (int)$existing['id'], "$name — $date", 'update', 'Leave removed');
+            }
             flash('success', t('Leave removed.'));
         } else {
-            if ($existing) {
-                update('work_days', ['status' => 'leave', 'flagged' => 0, 'flag_reason' => null, 'updated_at' => now()], ['id' => $existing['id']]);
-                $id = (int)$existing['id'];
-            } else {
-                $id = insert('work_days', ['user_id' => $userId, 'work_date' => $date, 'status' => 'leave', 'created_at' => now()]);
+            // A one-day leave request, approved at once.
+            $type = row('SELECT * FROM leave_types WHERE id = ? AND is_active = 1 AND is_work = 0', [input_int('type')]);
+            [$errors, $days] = leave_validate($userId, $type, $date, $date, 'none');
+            if ($errors) {
+                foreach ($errors as $err) {
+                    flash('danger', $err);
+                }
+                redirect($back);
             }
-            audit('workday', $id, "$name — $date", 'update', 'Marked on leave');
+            leave_create($userId, $type, $date, $date, 'none', $days, t('Marked on Team Day'), uid());
             flash('success', t(':name marked on leave for :date.', ['name' => $name, 'date' => fmt_date($date)]));
         }
-        redirect(url('team', ['date' => $date]));
+        redirect($back);
 
     case 'resend':
         if (!is_post()) {

@@ -85,6 +85,7 @@ function audit_field_label(?string $field): string
         'address' => 'Address', 'notes' => 'Notes', 'password' => 'Password', 'lang' => 'Language',
         'permissions' => 'Permissions', 'setting' => 'Setting', 'rating' => 'Rating',
         'member_tasks' => 'Team members can add their own tasks', 'hr_access' => 'HR access', 'topic' => 'Topic',
+        'override' => 'How the day counts',
     ];
     return $field ? t($map[$field] ?? $field) : '';
 }
@@ -105,6 +106,8 @@ function audit_action_label(string $action): string
         'remove_message' => 'Removed a message',
         'invite' => 'Sent invite', 'start_checklist' => 'Started checklist', 'complete_checklist' => 'Completed checklist',
         'cancel_checklist' => 'Cancelled checklist', 'step_done' => 'Completed a step', 'step_undone' => 'Reopened a step',
+        'approve' => 'Approved', 'reject' => 'Rejected', 'cancel' => 'Cancelled', 'adjust' => 'Adjusted balance',
+        'correct_day' => 'Corrected the day', 'request_correction' => 'Asked to correct the day',
     ][$action] ?? $action);
 }
 
@@ -115,5 +118,6 @@ function audit_entity_label(string $type): string
         'department' => 'Department', 'settings' => 'Settings', 'role' => 'Role', 'system' => 'System',
         'workday' => 'Work day', 'ai_tool' => 'AI tool', 'appraisal' => 'Appraisal', 'review' => 'Weekly review',
         'employee' => 'Employee record', 'channel' => 'Chat channel', 'checklist_template' => 'Checklist template',
+        'leave' => 'Leave', 'leave_type' => 'Leave type', 'attendance' => 'Attendance', 'holiday' => 'Holiday',
     ][$type] ?? $type);
 }

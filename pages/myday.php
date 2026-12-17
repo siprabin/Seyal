@@ -72,6 +72,11 @@ switch ($action) {
             'myTasks' => $myTasks, 'otherTasks' => $otherTasks, 'tools' => active_ai_tools(),
             'otherOpen' => $otherOpen, 'presetTask' => input_int('task'),
             'workingDay' => is_working_day($date), 'holiday' => holidays()[$date] ?? null,
+            'leaveType' => $day && $day['leave_type_id'] ? (leave_types_by_id()[(int)$day['leave_type_id']] ?? null) : null,
+            'away' => work_away_days([uid()], $date, $date)[uid()][$date] ?? null,
+            'correction' => $day ? row('SELECT * FROM attendance_requests WHERE user_id = ? AND work_date = ? ORDER BY id DESC LIMIT 1', [uid(), $date]) : null,
+            'canCorrect' => $date < today() && is_working_day($date) && !attendance_locked($date)
+                && (!$day || in_array($day['status'], ['missed', 'auto_closed', 'closed'], true) || ($day['status'] === 'leave' && $day['leave_half'])),
         ]);
         break;
 
@@ -83,6 +88,9 @@ switch ($action) {
         $existing = get_work_day(uid(), today());
         if ($existing && in_array($existing['status'], ['closed', 'auto_closed'], true)) {
             flash('info', t('Today is already closed.'));
+        } elseif ($existing && $existing['status'] === 'leave' && !$existing['leave_half']) {
+            flash('warning', t('You are on leave today. To work today, cancel the leave first.'));
+            back(url('leave'));
         } elseif (!$existing || $existing['status'] !== 'open') {
             $location = location_from_request('start');
             if (location_missing($location, 'start')) {
@@ -187,7 +195,8 @@ switch ($action) {
         $totals = day_totals($entries);
         if (is_post()) {
             $note = trim((string)input('note', ''));
-            if (!$entries && $note === '') {
+            // People outside the work-log roles only record attendance, so they can close without entries.
+            if (!$entries && $note === '' && daylog_required($me)) {
                 flash('danger', t('You have not logged any work. Add at least one entry, or write a note explaining why.'));
                 redirect(url('myday', ['a' => 'close', 'date' => $day['work_date']]));
             }

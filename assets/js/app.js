@@ -299,4 +299,31 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBadge(); });
     }
   }
+
+  // Leave request form: "To" follows "From", and the half-day choice shows only for one date
+  // of a leave type that allows half days.
+  document.querySelectorAll('[data-leave-form]').forEach(function (box) {
+    var type = box.querySelector('[name="leave_type_id"]');
+    var from = box.querySelector('[name="from_date"]');
+    var to = box.querySelector('[name="to_date"]');
+    var halfRow = box.querySelector('[data-half-row]');
+    var halfTypes = (box.getAttribute('data-half-types') || '').split(',');
+    var sync = function () {
+      var oneDay = from.value && (!to.value || to.value === from.value);
+      var show = oneDay && halfTypes.indexOf(type.value) !== -1;
+      halfRow.classList.toggle('d-none', !show);
+      if (!show) {
+        var full = halfRow.querySelector('[value="none"]');
+        if (full) full.checked = true;
+      }
+    };
+    from.addEventListener('change', function () {
+      if (!to.value || to.value < from.value) to.value = from.value;
+      to.min = from.value;
+      sync();
+    });
+    to.addEventListener('change', sync);
+    type.addEventListener('change', sync);
+    sync();
+  });
 })();

@@ -64,22 +64,7 @@ function daylog_enabled_for(array $user): bool
     return ($user['role'] ?? '') !== ROLE_CLIENT;
 }
 
-function holidays(): array
-{
-    $out = [];
-    foreach (preg_split('/\r?\n/', (string)setting('holidays', '')) as $line) {
-        if (preg_match('/^\s*(\d{4}-\d{2}-\d{2})\s*(.*)$/', $line, $m)) {
-            $out[$m[1]] = trim($m[2]);
-        }
-    }
-    return $out;
-}
-
-function is_working_day(string $date): bool
-{
-    $days = array_map('intval', explode(',', (string)setting('working_days', '1,2,3,4,5,6')));
-    return in_array((int)date('N', strtotime($date)), $days, true) && !isset(holidays()[$date]);
-}
+// holidays() and is_working_day() are in app/attendance.php.
 
 function time_setting(string $key, string $default): string
 {
@@ -194,7 +179,7 @@ function fmt_time(?string $dt): string
 
 function is_late_start(array $day): bool
 {
-    return $day['started_at'] && date('H:i', strtotime($day['started_at'])) > time_setting('remind_start_time', '11:00');
+    return $day['started_at'] && date('H:i', strtotime($day['started_at'])) > late_after_time();
 }
 
 /* ---------- Location at Start Day / Close Day ---------- */
@@ -362,14 +347,14 @@ function daylog_required_users(): array
     );
 }
 
-/** Record "Not started" for required people who never started on a working day. */
+/** Record "Not started" for tracked people (see attendance_users()) who never started on a working day. */
 function mark_missed_days(string $date): int
 {
-    if (!is_working_day($date)) {
+    if (!is_working_day($date) || attendance_locked($date)) {
         return 0;
     }
     $n = 0;
-    foreach (daylog_required_users() as $u) {
+    foreach (attendance_users($date) as $u) {
         if (substr($u['created_at'], 0, 10) > $date) {
             continue;
         }

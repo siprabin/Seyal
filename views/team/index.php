@@ -1,7 +1,10 @@
 <?php
 $prevDate = date('Y-m-d', strtotime($date . ' -1 day'));
 $nextDate = date('Y-m-d', strtotime($date . ' +1 day'));
-$startLimit = time_setting('remind_start_time', '11:00');
+$startLimit = late_after_time();
+$leaveTypes = array_values(array_filter(leave_types(true), fn($t) => !$t['is_work']));
+$away = work_away_days(array_column($rows, 'user_id'), $date, $date);
+$typesById = leave_types_by_id();
 ?>
 <div class="page-head">
   <h1><?= e(t('Team Day')) ?></h1>
@@ -76,7 +79,8 @@ $startLimit = time_setting('remind_start_time', '11:00');
               <div class="small text-muted text-truncate"><?= e($r['designation']) ?></div></div></div>
         </td>
         <td class="text-nowrap">
-          <?php if ($r['status']): ?><?= badge(work_day_statuses(), $r['status']) ?><?php else: ?><span class="badge bg-light text-danger border"><?= e(t('Not started')) ?></span><?php endif; ?>
+          <?php if ($r['status']): ?><?= badge(work_day_statuses(), $r['status']) ?><?php if ($r['leave_type_id'] && isset($typesById[(int)$r['leave_type_id']])): ?> <span class="badge bg-light text-dark border" title="<?= e($typesById[(int)$r['leave_type_id']]['name']) ?>"><?= e(($r['leave_half'] ? '½' : '') . $typesById[(int)$r['leave_type_id']]['code']) ?></span><?php endif; ?><?php else: ?><span class="badge bg-light text-danger border"><?= e(t('Not started')) ?></span><?php endif; ?>
+          <?php if ($aw = $away[(int)$r['user_id']][$date]['type'] ?? null): ?> <span class="badge bg-primary-subtle text-primary-emphasis" title="<?= e($aw['name']) ?>"><i class="bi bi-house"></i> <?= e(($away[(int)$r['user_id']][$date]['half'] ? '½' : '') . $aw['code']) ?></span><?php endif; ?>
           <?php if ($r['flagged']): ?><i class="bi bi-flag-fill text-danger ms-1" title="<?= e($r['flag_reason']) ?>"></i><?php endif; ?>
         </td>
         <td class="text-nowrap<?= $late ? ' text-warning-emphasis fw-semibold' : '' ?>"><?= e(fmt_time($r['started_at'])) ?><?= $late ? ' <i class="bi bi-alarm" title="' . e(t('Late start')) . '"></i>' : '' ?><?= location_pin($r, 'start') ?></td>
@@ -90,7 +94,18 @@ $startLimit = time_setting('remind_start_time', '11:00');
           <?php if ((!$r['status'] || in_array($r['status'], ['missed', 'leave'], true)) && can_manage_person_day((int)$r['user_id'])): ?>
             <form method="post" action="<?= e(url('team', ['a' => 'leave'])) ?>" class="d-inline">
               <?= csrf_field() ?><input type="hidden" name="user" value="<?= (int)$r['user_id'] ?>"><input type="hidden" name="date" value="<?= e($date) ?>">
-              <button class="btn btn-sm btn-outline-secondary py-0"><?= e($r['status'] === 'leave' ? t('Undo leave') : t('Mark leave')) ?></button>
+              <?php if ($r['status'] === 'leave'): ?>
+                <button class="btn btn-sm btn-outline-secondary py-0"><?= e(t('Undo leave')) ?></button>
+              <?php elseif ($workingDay && $leaveTypes): ?>
+                <div class="dropdown d-inline-block">
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><?= e(t('Mark leave')) ?></button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <?php foreach ($leaveTypes as $lt): ?>
+                      <li><button class="dropdown-item" name="type" value="<?= (int)$lt['id'] ?>"><span class="badge bg-light text-dark border me-1"><?= e($lt['code']) ?></span><?= e($lt['name']) ?></button></li>
+                    <?php endforeach; ?>
+                  </ul>
+                </div>
+              <?php endif; ?>
             </form>
           <?php elseif ($r['day_id']): ?>
             <a class="btn btn-sm btn-outline-primary py-0" href="<?= e(url('team', ['a' => 'day', 'id' => $r['day_id']])) ?>"><?= e(t('View')) ?></a>

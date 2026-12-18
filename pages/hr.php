@@ -335,7 +335,7 @@ switch ($action) {
         hr_require_view($person);
         $pid = (int)$person['id'];
         $path = hr_doc_dir() . '/' . basename($doc['stored_name']);
-        $label = (hr_doc_types()[$doc['doc_type']] ?? $doc['doc_type']) . ': ' . $doc['original_name'];
+        $label = (hr_doc_types(true)[$doc['doc_type']] ?? $doc['doc_type']) . ': ' . $doc['original_name'];
 
         if ($action === 'doc_delete') {
             if (!is_post()) {

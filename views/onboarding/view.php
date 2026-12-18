@@ -3,7 +3,7 @@ $cid = (int)$case['id'];
 $pid = (int)$case['user_id'];
 $owners = onboarding_owners();
 $kinds = onboarding_kinds();
-$docTypes = hr_doc_types();
+$docTypes = hr_doc_types(true);
 $pct = onboarding_progress($tasks);
 $isExit = $case['kind'] === 'offboarding';
 $canSeeHr = $isSelf || hr_can_view();

@@ -1,7 +1,7 @@
 <?php
 $pid = (int)$person['id'];
 $fields = hr_fields();
-$numeric = ['aadhaar', 'uan', 'bank_account', 'esic_number'];
+$numeric = array_merge(['aadhaar', 'uan', 'esic_number'], company_country() === 'IN' ? ['bank_account'] : []);
 ?>
 <div class="page-head"><h1><?= e($pageTitle) ?></h1></div>
 
@@ -74,7 +74,7 @@ $numeric = ['aadhaar', 'uan', 'bank_account', 'esic_number'];
         <button class="btn btn-primary" name="send" value="1"><i class="bi bi-send"></i> <?= e(t('Save and send to HR')) ?></button>
       <?php endif; ?>
       <a href="<?= e(url('hr', ['a' => 'view', 'id' => $pid])) ?>" class="btn btn-link"><?= e(t('Cancel')) ?></a>
-      <span class="small text-muted ms-auto"><?= e(t('Documents (Aadhaar, PAN, certificates) can be uploaded on the next page.')) ?></span>
+      <span class="small text-muted ms-auto"><?= e(company_country() === 'IN' ? t('Documents (Aadhaar, PAN, certificates) can be uploaded on the next page.') : t('Documents (ID card, certificates) can be uploaded on the next page.')) ?></span>
     </div>
   </div>
 </form>

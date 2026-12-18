@@ -2,7 +2,8 @@
 /**
  * Payroll: a monthly run works out each person's pay from their salary revisions and the attendance sheet
  * (paid days, unpaid days, joining and leaving in the month), adds adjustments (bonus, arrears, recoveries),
- * and works out PF, ESI, professional tax and income tax (TDS projected over the financial year).
+ * and works out the statutory deductions and income tax through the country pack (India: PF, ESI, professional tax,
+ * TDS projected over the financial year).
  * A run goes draft → approved → locked. Everything about pay is stored encrypted (hr_encrypt).
  */
 declare(strict_types=1);
@@ -15,7 +16,7 @@ declare(strict_types=1);
  *   'month' => 'YYYY-MM',
  *   'components' => [id => component row (code, name, kind, taxable, in_pf_wage, in_esi_wage, prorate)],
  *   'days' => [date => ['employed' => bool, 'pay' => 0..1 paid share of the day, 'amounts' => [id => monthly amount] | null]],
- *   'who' => ['pf', 'esi', 'pt_state', 'regime', 'other_income', 'deductions'],
+ *   'who' => salary_person() + ['regime', 'other_income', 'deductions'],
  *   'rules' => salary_rules() for the month,
  *   'ytd' => ['taxable' => taxable pay already paid this financial year, 'tds' => income tax already deducted],
  *   'future_taxable' => taxable pay a month from now on (full month), 'months_left' => months after this one in the year,
@@ -51,16 +52,16 @@ function payroll_compute(array $in): array
     }
     $lines = [];
     foreach ($in['components'] as $id => $c) {
-        if (!isset($sum[$id]) || round($sum[$id]) == 0) {
+        if (!isset($sum[$id]) || money_round($sum[$id]) == 0) {
             continue;
         }
-        $lines[] = ['id' => (int)$id, 'code' => $c['code'], 'name' => $c['name'], 'kind' => $c['kind'], 'amount' => round($sum[$id]),
+        $lines[] = ['id' => (int)$id, 'code' => $c['code'], 'name' => $c['name'], 'kind' => $c['kind'], 'amount' => money_round($sum[$id]),
             'taxable' => (int)$c['taxable'], 'in_pf_wage' => (int)$c['in_pf_wage'], 'in_esi_wage' => (int)$c['in_esi_wage'],
-            'full' => round((float)($rateAmounts[$id] ?? 0))];
+            'full' => money_round((float)($rateAmounts[$id] ?? 0))];
     }
     $adjLines = [];
     foreach ($in['adjustments'] ?? [] as $a) {
-        $amt = round((float)$a['amount']);
+        $amt = money_round((float)$a['amount']);
         if ($amt == 0) {
             continue;
         }
@@ -69,59 +70,30 @@ function payroll_compute(array $in): array
     }
     $all = array_merge($lines, $adjLines);
 
-    // ESI is due on the full month's ESI wage (rate of wages), not on a short month's pay.
-    $esiRate = 0.0;
-    foreach ((array)$rateAmounts as $id => $amt) {
-        $c = $in['components'][$id] ?? null;
-        if ($c && $c['kind'] === 'earning' && !empty($c['in_esi_wage'])) {
-            $esiRate += (float)$amt;
-        }
-    }
-    $month = (int)substr($in['month'], 5, 2);
-    $who = $in['who'] + ['esi_rate_wage' => $esiRate, 'pt_month' => $month];
+    $who = pack_call('payroll_who', $in['who'], (array)$rateAmounts, $in['components'], $in['month']);
     $calc = salary_compute($all, $who, $in['rules']);
 
-    // Income tax: tax on the projected year, less what was already deducted, spread over the months left.
+    // Income tax for the month, as the country pack works it out (India: TDS projected over the financial year).
     $taxableMonth = 0.0;
     foreach ($all as $l) {
         if ($l['kind'] === 'earning' && !empty($l['taxable'])) {
             $taxableMonth += (float)$l['amount'];
         }
     }
-    $regime = $calc['regime'];
-    $tr = $in['rules']['tax'][$regime];
-    $left = max(0, (int)$in['months_left']);
-    $year = (float)$in['ytd']['taxable'] + $taxableMonth + (float)$in['future_taxable'] * $left
-        + (float)($in['who']['other_income'] ?? 0) - $tr['std'];
-    if ($regime === 'old') {
-        $year -= $calc['pt'] * ($left + 1) + (float)($in['ytd']['pt'] ?? 0) + (float)($in['who']['deductions'] ?? 0);
-    }
-    $year = max(0.0, $year);
-    $taxYear = salary_income_tax($year, $regime, $in['rules']);
-    $tdsDue = max(0.0, $taxYear - (float)$in['ytd']['tds']);
-    $tds = round($tdsDue / ($left + 1));
-    $override = $in['tds_override'] ?? null;
-    if ($override !== null && $override !== '') {
-        $tds = max(0.0, round((float)$override));
-    }
-    $calc['tds'] = $tds;
-    $calc['taxable_year'] = $year;
-    $calc['tax_year'] = $taxYear;
-    $calc['total_deductions'] = $calc['pf_employee'] + $calc['esi_employee'] + $calc['pt'] + $tds + $calc['other_deductions'];
-    $calc['net'] = $calc['gross'] - $calc['total_deductions'];
+    [$calc, $tax] = pack_call('payroll_tax', $in, $calc, $taxableMonth);
     return [
         'lines' => $all, 'days_in_month' => $dim, 'employed_days' => $employed,
         'paid_days' => round($paid, 2), 'unpaid_days' => round($unpaid, 2),
-        'taxable_month' => $taxableMonth, 'calc' => $calc, 'tds_auto' => round($tdsDue / ($left + 1)),
-        'tds_override' => $override !== null && $override !== '' ? round((float)$override) : null,
+        'taxable_month' => $taxableMonth, 'calc' => $calc, 'tds_auto' => $tax['tds_auto'], 'tds_override' => $tax['tds_override'],
     ];
 }
 
 /* ---------- Months and the financial year ---------- */
 
+/** First month of the financial year: the setting, or the country's (India April, otherwise January). */
 function payroll_fy_start_month(): int
 {
-    return max(1, min(12, (int)setting('fy_start_month', '4')));
+    return max(1, min(12, (int)setting('fy_start_month', (string)pack_call('fy_start'))));
 }
 
 /** First month ('YYYY-MM') of the financial year a month falls in. */
@@ -291,34 +263,16 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
     $res['adjustments'] = $keep['adjustments'] ?? [];
     $res['ytd'] = $ytd;
     $res['months_left'] = $left;
-    $res['who'] = ['pf' => $emp['pf'], 'esi' => $emp['esi'], 'pt_state' => $emp['pt_state'], 'regime' => $who['regime']];
+    $res['who'] = $emp + ['regime' => $who['regime'], 'other_income' => (float)$who['other_income'], 'deductions' => (float)$who['deductions']];
     $res['joining_date'] = $person['joining_date'] ?? null;
     $res['exit_date'] = $person['exit_date'] ?? null;
     $res['tracked'] = $tracked;
 
     // Things to check before paying.
-    $warn = [];
-    $hr = hr_values($uid);
     $c = $res['calc'];
-    if ($c['net'] > 0 && (trim($hr['bank_account'] ?? '') === '' || trim($hr['bank_ifsc'] ?? '') === '')) {
-        $warn[] = t('No bank account or IFSC in their employee record.');
-    }
-    if ($c['pf_employee'] > 0 && trim($hr['uan'] ?? '') === '') {
-        $warn[] = t('PF is deducted but there is no UAN.');
-    }
-    if ($c['esi_employee'] > 0 && trim($hr['esic_number'] ?? '') === '') {
-        $warn[] = t('ESI is deducted but there is no ESI number.');
-    }
-    if ($c['tds'] > 0 && trim($hr['pan'] ?? '') === '') {
-        $warn[] = t('Income tax is deducted but there is no PAN (tax may need to be at 20%).');
-    }
+    $warn = pack_call('warnings', $c, hr_values($uid), $emp, salary_rules($to));
     if ($c['net'] < 0) {
         $warn[] = t('Net pay is below zero.');
-    }
-    if ((string)$emp['pt_state'] === '') {
-        $warn[] = t('No professional tax state in their employee record, so no professional tax is deducted.');
-    } elseif (!salary_pt_known((string)$emp['pt_state'], salary_rules($to))) {
-        $warn[] = t('Professional tax for :state is not set up, so it is 0.', ['state' => pt_states()[$emp['pt_state']] ?? $emp['pt_state']]);
     }
     if (!$tracked) {
         $warn[] = t('Attendance is not tracked for them: paid for every day employed.');
@@ -394,15 +348,27 @@ function payroll_recalculate_item(array $run, array $item, array $keep): ?array
     return $data;
 }
 
-/** Totals of a run's items. */
+/**
+ * Totals of a run's items, and of its statutory lines: 'employee' and 'employer' [code => [label, amount]]
+ * (India: PF, ESI, professional tax, income tax; employer PF, PF admin and EDLI, ESI, gratuity).
+ */
 function payroll_totals(array $items): array
 {
-    $keys = ['gross', 'pf_employee', 'pf_employer', 'eps', 'epf_employer', 'edli', 'pf_admin', 'esi_employee', 'esi_employer',
-        'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'gratuity', 'benefits'];
-    $t = array_fill_keys($keys, 0.0) + ['people' => count($items), 'paid_days' => 0.0, 'unpaid_days' => 0.0];
+    $keys = ['gross', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'benefits', 'tds'];
+    $t = array_fill_keys($keys, 0.0) + ['people' => count($items), 'paid_days' => 0.0, 'unpaid_days' => 0.0, 'employee' => [], 'employer' => []];
+    foreach (pack_call('pay_lines', []) as $side => $lines) {
+        foreach ($lines as $code => $l) {
+            $t[$side][$code] = [$l[0], 0.0];
+        }
+    }
     foreach ($items as $i) {
         foreach ($keys as $k) {
             $t[$k] += (float)($i['d']['calc'][$k] ?? 0);
+        }
+        foreach (pack_call('pay_lines', $i['d']['calc'] ?? []) as $side => $lines) {
+            foreach ($lines as $code => $l) {
+                $t[$side][$code][1] += (float)$l[1];
+            }
         }
         $t['paid_days'] += (float)($i['d']['paid_days'] ?? 0);
         $t['unpaid_days'] += (float)($i['d']['unpaid_days'] ?? 0);

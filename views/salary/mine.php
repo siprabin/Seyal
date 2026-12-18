@@ -47,6 +47,7 @@
       </table>
       </div>
     </div>
+    <?php if (pack_has('tax_regime')): ?>
     <div class="card">
       <div class="card-header fw-semibold"><?= e(t('Income tax')) ?></div>
       <ul class="list-group list-group-flush small">
@@ -56,6 +57,7 @@
       </ul>
       <div class="card-body small text-muted pt-2"><?= e(t('To change your tax regime or declare other income, please contact HR.')) ?></div>
     </div>
+    <?php endif; ?>
   </div>
 </div>
 <?php endif; ?>

@@ -268,7 +268,9 @@ switch ($action) {
         $roles = onboarding_roles();
         $templates = onboarding_templates('onboarding');
         $empFields = array_intersect_key(hr_fields(), array_flip(['employee_code', 'employment_type', 'work_location', 'probation_end', 'pt_state']));
-        $empFields['pt_state']['default'] = (string)setting('default_pt_state', '');
+        if (isset($empFields['pt_state'])) {   // India only
+            $empFields['pt_state']['default'] = (string)setting('default_pt_state', '');
+        }
         $withSalary = hr_ready() && salary_can_manage();
         if (is_post()) {
             $roleId = (int)input('role_id');
@@ -321,8 +323,8 @@ switch ($action) {
             // Salary and offer letter (payroll people only): filled the same way as on the salary page.
             $fillMode = (string)input('offer_fill_mode', 'ctc');
             $fillMode = array_key_exists($fillMode, salary_fill_modes()) ? $fillMode : 'ctc';
-            $fillRaw = str_replace([',', ' ', '₹'], '', (string)input('offer_fill_amount', ''));
-            $fillAmount = $withSalary && is_numeric($fillRaw) && (float)$fillRaw > 0 ? round(min((float)$fillRaw, 1e9)) : 0.0;
+            $fillRaw = amount_clean((string)input('offer_fill_amount', ''));
+            $fillAmount = $withSalary && is_numeric($fillRaw) && (float)$fillRaw > 0 ? money_round(min((float)$fillRaw, 1e9)) : 0.0;
             $sendOffer = $withSalary && input('send_offer');
             $offerTo = mb_strtolower(trim((string)input('offer_to', '')));
             if ($withSalary && $fillRaw !== '' && $fillAmount <= 0) {
@@ -353,7 +355,7 @@ switch ($action) {
                 audit('user', $id, $d['name'], 'create', 'New joiner');
                 $defaultPt = (string)setting('default_pt_state', '');
                 hr_employment_save($id, $emp + ['joining_date' => $joining, 'on_payroll' => 1]
-                    + (isset(pt_states()[$defaultPt]) ? ['pt_state' => $defaultPt] : []));
+                    + (pack_has('pt') && isset(pt_states()[$defaultPt]) ? ['pt_state' => $defaultPt] : []));
                 $caseId = $tplId ? onboarding_start($id, 'onboarding', $tplId, $joining) : 0;
                 $pdo->commit();
             } catch (Throwable $e) {

@@ -62,7 +62,7 @@
       </div>
     </div>
     <?php require APP_ROOT . '/views/salary/_offer_card.php'; ?>
-    <?php if ($current): ?>
+    <?php if ($current && pack_has('tax_regime')): ?>
       <div class="card">
         <div class="card-header fw-semibold"><?= e(t('Income tax')) ?></div>
         <ul class="list-group list-group-flush small">

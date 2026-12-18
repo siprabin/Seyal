@@ -11,11 +11,13 @@ $company = (string)(setting('org_legal_name', '') ?: setting('company_name', APP
 $address = (string)setting('org_address', '');
 $m = fn(float $v) => e(fmt_money($v));
 $earn = array_values(array_filter($d['lines'], fn($l) => $l['kind'] === 'earning'));
+$pl = pack_call('pay_lines', $c);
 $ded = [];
-if ($c['pf_employee']) { $ded[] = [t('Employee PF'), $c['pf_employee']]; }
-if ($c['esi_employee']) { $ded[] = [t('Employee ESI'), $c['esi_employee']]; }
-if ($c['pt']) { $ded[] = [t('Professional tax'), $c['pt']]; }
-if ($c['tds']) { $ded[] = [t('Income tax (TDS)'), $c['tds']]; }
+foreach ($pl['employee'] as $l) {
+    if ($l[1]) {
+        $ded[] = [$l[0], (float)$l[1]];
+    }
+}
 foreach ($d['lines'] as $l) {
     if ($l['kind'] === 'deduction') {
         $ded[] = [$l['name'], (float)$l['amount']];
@@ -28,9 +30,7 @@ $info = array_filter([
     [t('Designation'), (string)($item['designation'] ?? '')],
     [t('Department'), (string)($item['department'] ?? '')],
     [t('Date of joining'), $ps['joining_date'] ? fmt_date($ps['joining_date']) : ''],
-    [t('PAN'), $ps['pan']],
-    [t('UAN'), $ps['uan']],
-    [t('ESI number'), $c['esi_employee'] ? $ps['esic'] : ''],
+    ...$ps['ids'],
     [t('Bank'), trim($ps['bank'] . ($ps['account'] !== '' ? ' · ' . $ps['account'] : ''), ' ·')],
     [t('Paid days'), fmt_days((float)$d['paid_days']) . ' / ' . $d['days_in_month']],
     [t('Unpaid days'), fmt_days((float)$d['unpaid_days'])],
@@ -74,6 +74,7 @@ $info = array_filter([
       <?php if ($logo): ?><img src="<?= e($logo) ?>" alt="" class="logo mb-2 d-block"><?php endif; ?>
       <div class="fw-bold fs-5"><?= e($company) ?></div>
       <?php if ($address !== ''): ?><div class="small text-muted" style="white-space:pre-line"><?= e($address) ?></div><?php endif; ?>
+      <?php if (company_country() !== 'IN' && setting('org_tax_id', '') !== ''): ?><div class="small text-muted"><?= e(t('Tax number')) ?> <?= e(setting('org_tax_id', '')) ?></div><?php endif; ?>
     </div>
     <div class="ms-auto text-end">
       <div class="fw-semibold fs-5"><?= e(t('Payslip')) ?></div>
@@ -113,7 +114,7 @@ $info = array_filter([
 
   <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-3 mb-3 bg-light">
     <div class="fw-semibold fs-5"><?= e(t('Net pay')) ?>: <?= $m($c['net']) ?></div>
-    <div class="small text-muted w-100"><?= e(rupees_in_words($c['net'])) ?></div>
+    <div class="small text-muted w-100"><?= e(money_in_words($c['net'])) ?></div>
   </div>
 
   <div class="row g-3">
@@ -121,10 +122,7 @@ $info = array_filter([
       <div class="small fw-semibold text-uppercase text-muted mb-1"><?= e(t('This financial year (:fy) so far', ['fy' => fy_label(fy_of($run['month'] . '-01'))])) ?></div>
       <table class="table table-sm small mb-0"><tbody>
         <tr><td><?= e(t('Gross pay')) ?></td><td class="text-end"><?= $m($ps['ytd']['gross']) ?></td></tr>
-        <?php if ($ps['ytd']['pf_employee']): ?><tr><td><?= e(t('Employee PF')) ?></td><td class="text-end"><?= $m($ps['ytd']['pf_employee']) ?></td></tr><?php endif; ?>
-        <?php if ($ps['ytd']['esi_employee']): ?><tr><td><?= e(t('Employee ESI')) ?></td><td class="text-end"><?= $m($ps['ytd']['esi_employee']) ?></td></tr><?php endif; ?>
-        <?php if ($ps['ytd']['pt']): ?><tr><td><?= e(t('Professional tax')) ?></td><td class="text-end"><?= $m($ps['ytd']['pt']) ?></td></tr><?php endif; ?>
-        <tr><td><?= e(t('Income tax (TDS)')) ?></td><td class="text-end"><?= $m($ps['ytd']['tds']) ?></td></tr>
+        <?php foreach ($ps['ytd']['lines'] as $code => [$label, $amt]): if (!$amt && $code !== 'TDS') continue; ?><tr><td><?= e($label) ?></td><td class="text-end"><?= $m($amt) ?></td></tr><?php endforeach; ?>
         <tr class="fw-semibold"><td><?= e(t('Net pay')) ?></td><td class="text-end"><?= $m($ps['ytd']['net']) ?></td></tr>
       </tbody></table>
     </div>
@@ -132,9 +130,7 @@ $info = array_filter([
       <div class="col-sm-6">
         <div class="small fw-semibold text-uppercase text-muted mb-1"><?= e(t('Paid by the employer')) ?></div>
         <table class="table table-sm small mb-0"><tbody>
-          <?php if ($c['pf_employer']): ?><tr><td><?= e(t('Employer PF')) ?></td><td class="text-end"><?= $m($c['pf_employer']) ?></td></tr><?php endif; ?>
-          <?php if ($c['esi_employer']): ?><tr><td><?= e(t('Employer ESI')) ?></td><td class="text-end"><?= $m($c['esi_employer']) ?></td></tr><?php endif; ?>
-          <?php if ($c['gratuity']): ?><tr><td><?= e(t('Gratuity provision')) ?></td><td class="text-end"><?= $m($c['gratuity']) ?></td></tr><?php endif; ?>
+          <?php foreach ($pl['employer'] as $code => [$label, $amt]): if (!$amt) continue; ?><tr><td><?= e($label) ?></td><td class="text-end"><?= $m($amt) ?></td></tr><?php endforeach; ?>
           <?php foreach ($d['lines'] as $l): if ($l['kind'] !== 'benefit') continue; ?><tr><td><?= e($l['name']) ?></td><td class="text-end"><?= $m((float)$l['amount']) ?></td></tr><?php endforeach; ?>
           <tr class="fw-semibold"><td><?= e(t('Cost to company')) ?></td><td class="text-end"><?= $m($c['employer_cost']) ?></td></tr>
         </tbody></table>

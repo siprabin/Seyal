@@ -6,9 +6,16 @@ $p = $st['person'];
 $logo = offer_logo_data();
 $company = (string)(setting('org_legal_name', '') ?: setting('company_name', APP_NAME));
 $m = fn(float $v) => e(fmt_money($v));
-$cols = ['gross' => t('Gross pay'), 'pf_employee' => t('Employee PF'), 'esi_employee' => t('Employee ESI'), 'pt' => t('Professional tax'),
-    'tds' => t('Income tax (TDS)'), 'other_deductions' => t('Other deductions'), 'net' => t('Net pay')];
-$cols = array_filter($cols, fn($k) => in_array($k, ['gross', 'tds', 'net'], true) || $st['total'][$k] > 0, ARRAY_FILTER_USE_KEY);
+$cols = ['gross' => t('Gross pay')];
+foreach ($st['labels'] as $code => $label) {
+    $cols['line:' . $code] = $label;
+}
+if ($st['total']['other_deductions'] > 0) {
+    $cols['other_deductions'] = t('Other deductions');
+}
+$cols['net'] = t('Net pay');
+$cell = fn(array $r, string $k) => str_starts_with($k, 'line:') ? (float)($r['lines'][substr($k, 5)] ?? 0) : (float)$r[$k];
+$idText = implode(' · ', array_map(fn($x) => $x[0] . ' ' . $x[1], $st['ids']));
 $tax = $st['tax'];
 ?>
 <!doctype html>
@@ -57,10 +64,10 @@ $tax = $st['tax'];
   </div>
   <div class="mb-3">
     <div class="fw-semibold fs-6"><?= e($p['name'] ?? '') ?></div>
-    <div class="small text-muted"><?= e(implode(' · ', array_filter([(string)($p['employee_code'] ?? ''), (string)($p['designation'] ?? ''), (string)($p['department'] ?? ''), $st['pan'] !== '' ? t('PAN') . ' ' . $st['pan'] : '']))) ?></div>
+    <div class="small text-muted"><?= e(implode(' · ', array_filter([(string)($p['employee_code'] ?? ''), (string)($p['designation'] ?? ''), (string)($p['department'] ?? ''), $idText]))) ?></div>
   </div>
 
-  <?php if (!$tax): ?>
+  <?php if (!$st['has_items']): ?>
     <p class="text-muted"><?= e(t('No payslips in this financial year yet.')) ?></p>
   <?php else: ?>
   <div class="table-responsive">
@@ -74,17 +81,18 @@ $tax = $st['tax'];
         <tr<?= $r ? '' : ' class="text-muted"' ?>>
           <td class="text-nowrap"><?= e(payroll_month_label($month)) ?></td>
           <td class="text-end"><?= $r ? e(fmt_days($r['paid_days'])) : '—' ?></td>
-          <?php foreach (array_keys($cols) as $k): ?><td class="text-end"><?= $r ? $m((float)$r[$k]) : '' ?></td><?php endforeach; ?>
+          <?php foreach (array_keys($cols) as $k): ?><td class="text-end"><?= $r ? $m($cell($r, $k)) : '' ?></td><?php endforeach; ?>
         </tr>
       <?php endforeach; ?>
       <tr class="fw-semibold table-light">
         <td><?= e(t('Total')) ?></td><td></td>
-        <?php foreach (array_keys($cols) as $k): ?><td class="text-end"><?= $m($st['total'][$k]) ?></td><?php endforeach; ?>
+        <?php foreach (array_keys($cols) as $k): ?><td class="text-end"><?= $m($cell($st['total'], $k)) ?></td><?php endforeach; ?>
       </tr>
     </tbody>
   </table>
   </div>
 
+  <?php if ($tax): ?>
   <div class="row">
     <div class="col-md-7">
       <div class="small fw-semibold text-uppercase text-muted mb-1"><?= e(t('Income tax (:regime)', ['regime' => tax_regimes()[$tax['regime']] ?? $tax['regime']])) ?></div>
@@ -102,6 +110,7 @@ $tax = $st['tax'];
       <p class="small text-muted mt-2 mb-0"><?= e(t('Tax on income is for the months paid so far. Form 16 from your employer is the final record.')) ?></p>
     </div>
   </div>
+  <?php endif; ?>
   <?php endif; ?>
 </div>
 </body>

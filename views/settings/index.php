@@ -315,7 +315,7 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
           </select>
         </div>
         <p class="small text-muted mb-0">
-          <?= e(t('Payroll follows the country. India has PF, ESI, professional tax and income tax built in. For other countries, payroll works out gross and net pay with the deductions you add to each salary.')) ?>
+          <?= e(t('Payroll follows the country. India has PF, ESI, professional tax and income tax built in. For other countries, set up their contributions and income tax under Payroll → Statutory rules.')) ?>
           <?= e($locked ? t('These cannot be changed now that payroll has been run: amounts are never converted between currencies.')
               : t('Set these before adding salaries. Once a payroll has been run they cannot be changed, as amounts are never converted between currencies.')) ?>
         </p>

@@ -41,5 +41,6 @@ $benefitLines = array_filter($breakdown['lines'], fn($l) => $l['kind'] === 'bene
   <?php if ($india): ?><div><?= e(t('PF')) ?>: <?= e($who['pf'] ? t('applies') : t('does not apply')) ?> · <?= e(t('ESI')) ?>: <?= e(!$who['esi'] ? t('does not apply') : ($c['esi_employee'] ? t('applies') : t('not due (gross above :limit)', ['limit' => fmt_money($rules['esi']['limit'])]))) ?>
     · <?= e(t('Taxable income :amount a year', ['amount' => fmt_money($c['taxable_year'])])) ?></div><?php endif; ?>
   <div><?= e(pack_has('tax') ? t('Take-home and income tax are estimates for a full month; payroll works them out each month from attendance and tax already paid.')
-      : t('Take-home is for a full month; payroll works it out each month from attendance. No statutory deductions or income tax are worked out for :country yet.', ['country' => countries()[company_country()]])) ?></div>
+      : (pack_has('custom_rules') && salary_rules()['items'] ? t('Take-home is for a full month; payroll works it out each month from attendance.')
+      : t('Take-home is for a full month; payroll works it out each month from attendance. No statutory deductions or income tax are worked out for :country yet.', ['country' => countries()[company_country()]]))) ?></div>
 </div>

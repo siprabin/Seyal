@@ -116,7 +116,8 @@ function offer_build(int $userId): array
         }
     }
     $keep = ['gross', 'pf_employee', 'pf_employer', 'eps', 'epf_employer', 'edli', 'pf_admin', 'esi_employee', 'esi_employer',
-        'gratuity', 'benefits', 'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'regime'];
+        'gratuity', 'benefits', 'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'regime',
+        'custom', 'contrib_employee', 'contrib_employer', 'tax_relief', 'tax_name', 'tax_method'];
     return [[
         'letter' => offer_fill(offer_template(), $values),
         'name' => $p['name'], 'designation' => (string)$p['designation'], 'joining_date' => $joining,

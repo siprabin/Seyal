@@ -30,6 +30,24 @@ if (!function_exists('t')) {
 }
 require APP_ROOT . '/app/permissions.php';
 require APP_ROOT . '/app/migrate.php';
+require APP_ROOT . '/app/country.php';
+
+/** The time zone to suggest for a country: its only zone, or its main one where it has a few. */
+function install_country_zones(): array
+{
+    $main = ['DE' => 'Europe/Berlin', 'ES' => 'Europe/Madrid', 'PT' => 'Europe/Lisbon', 'CN' => 'Asia/Shanghai',
+        'MY' => 'Asia/Kuala_Lumpur', 'ID' => 'Asia/Jakarta', 'NZ' => 'Pacific/Auckland', 'EC' => 'America/Guayaquil',
+        'CL' => 'America/Santiago', 'UA' => 'Europe/Kyiv', 'KZ' => 'Asia/Almaty', 'CY' => 'Asia/Nicosia'];
+    $out = [];
+    foreach (array_keys(countries()) as $c) {
+        $zones = DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $c);
+        $z = $main[$c] ?? (count($zones) === 1 ? $zones[0] : '');
+        if ($z !== '' && in_array($z, $zones, true)) {
+            $out[$c] = $z;
+        }
+    }
+    return $out;
+}
 
 // Same order as SUPPORTED_LANGS in app/i18n.php.
 $installLangs = ['en' => 'English', 'hi' => 'हिन्दी (Hindi)', 'ta' => 'தமிழ் (Tamil)', 'kn' => 'ಕನ್ನಡ (Kannada)', 'te' => 'తెలుగు (Telugu)', 'ml' => 'മലയാളം (Malayalam)', 'ar' => 'العربية (Arabic)', 'de' => 'Deutsch (German)', 'es' => 'Español (Spanish)'];
@@ -162,6 +180,7 @@ if (!$installed && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'pass2'    => (string)($_POST['admin_pass2'] ?? ''),
             'lang'     => isset($installLangs[$_POST['lang'] ?? '']) ? $_POST['lang'] : 'en',
             'timezone' => in_array($_POST['timezone'] ?? '', timezone_identifiers_list(), true) ? $_POST['timezone'] : 'Asia/Kolkata',
+            'country'  => isset(countries()[strtoupper((string)($_POST['country'] ?? ''))]) ? strtoupper((string)$_POST['country']) : 'IN',
         ];
         $_SESSION['install_admin_form'] = array_diff_key($a, ['pass' => 1, 'pass2' => 1]);
         if ($a['company'] === '') {
@@ -190,6 +209,9 @@ if (!$installed && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach ([
                     'company_name' => $a['company'], 'timezone' => $a['timezone'], 'default_lang' => $a['lang'],
                     'date_format' => 'd-m-Y', 'upload_max_mb' => '10', 'installed_at' => $now,
+                    // Payroll country: its currency and financial year follow (both can be changed in Settings until the first payroll).
+                    'company_country' => $a['country'], 'currency' => country_currency($a['country']),
+                    'fy_start_month' => $a['country'] === 'IN' ? '4' : '1',
                 ] as $k => $v) {
                     $set->execute([$k, $v]);
                 }
@@ -224,7 +246,7 @@ if (!$installed && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $dbForm = $_SESSION['install_db_form'] ?? ['host' => 'localhost', 'port' => 3306, 'name' => 'seyal', 'user' => 'root'];
-$adminForm = $_SESSION['install_admin_form'] ?? ['company' => '', 'name' => '', 'email' => '', 'lang' => 'en', 'timezone' => 'Asia/Kolkata'];
+$adminForm = $_SESSION['install_admin_form'] ?? ['company' => '', 'name' => '', 'email' => '', 'lang' => 'en', 'timezone' => 'Asia/Kolkata', 'country' => 'IN'];
 $steps = ['check' => '1. Server check', 'database' => '2. Database', 'admin' => '3. Company & admin', 'done' => '4. Finished'];
 ?><!doctype html>
 <html lang="en">
@@ -318,14 +340,25 @@ $steps = ['check' => '1. Server check', 'database' => '2. Database', 'admin' => 
       <div class="col-md-6"><label class="form-label">Your email (used to log in)</label><input type="email" class="form-control" name="admin_email" value="<?= h($adminForm['email']) ?>" required></div>
       <div class="col-md-6"><label class="form-label">Password</label><input type="password" class="form-control" name="admin_pass" minlength="8" required autocomplete="new-password"></div>
       <div class="col-md-6"><label class="form-label">Confirm password</label><input type="password" class="form-control" name="admin_pass2" minlength="8" required autocomplete="new-password"></div>
+      <div class="col-md-6"><label class="form-label" for="country">Country</label>
+        <select class="form-select" id="country" name="country"><?php foreach (countries() as $code => $cname): ?><option value="<?= h($code) ?>"<?= ($adminForm['country'] ?? 'IN') === $code ? ' selected' : '' ?>><?= h($cname) ?></option><?php endforeach; ?></select>
+        <div class="form-text">Sets the payroll currency and financial year. You can change it in Settings until the first payroll.</div></div>
       <div class="col-md-6"><label class="form-label">Default language</label>
         <select class="form-select" name="lang"><?php foreach ($installLangs as $code => $label): ?><option value="<?= h($code) ?>"<?= $adminForm['lang'] === $code ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></div>
       <div class="col-md-6"><label class="form-label">Time zone</label>
-        <select class="form-select" name="timezone"><?php foreach (timezone_identifiers_list() as $tz): ?><option<?= $tz === $adminForm['timezone'] ? ' selected' : '' ?>><?= h($tz) ?></option><?php endforeach; ?></select></div>
+        <select class="form-select" id="timezone" name="timezone"><?php foreach (timezone_identifiers_list() as $tz): ?><option<?= $tz === $adminForm['timezone'] ? ' selected' : '' ?>><?= h($tz) ?></option><?php endforeach; ?></select></div>
       <div class="col-12 d-flex gap-2">
         <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Install</button>
       </div>
     </form>
+    <script>
+    // Picking a country suggests its time zone, until the time zone is chosen by hand.
+    (function () {
+      var zones = <?= json_encode(install_country_zones()) ?>, c = document.getElementById('country'), tz = document.getElementById('timezone'), touched = false;
+      tz.addEventListener('change', function () { touched = true; });
+      c.addEventListener('change', function () { if (!touched && zones[c.value]) { tz.value = zones[c.value]; } });
+    })();
+    </script>
     <form method="post" class="mt-2"><input type="hidden" name="_csrf" value="<?= h($csrf) ?>"><input type="hidden" name="go" value="back"><button class="btn btn-link btn-sm px-0">&larr; Change database details</button></form>
   <?php endif; ?>
   </div></div>

@@ -261,7 +261,7 @@ function money_unit_name(string $plural, int $n): string
 
 /* ---------- Country packs ---------- */
 
-/** The pack payroll uses: 'in' (India) or 'generic' (every other country, no statutory deductions yet). */
+/** The pack payroll uses: 'in' (India) or 'generic' (every other country, with the rules HR sets up). */
 function payroll_pack(): string
 {
     return company_country() === 'IN' ? 'in' : 'generic';
@@ -275,7 +275,7 @@ function pack_call(string $fn, mixed ...$args): mixed
 
 /**
  * What the current pack offers: 'tax' (income tax worked out and withheld), 'statutory_rules' (rule versions by date),
- * 'pf_esi' (Indian PF and ESI), 'pt' (professional tax), 'form16'.
+ * 'pf_esi' (Indian PF and ESI), 'pt' (professional tax), 'form16', 'custom_rules' (rules HR sets up, other countries).
  */
 function pack_has(string $feature): bool
 {

@@ -1,7 +1,7 @@
 <?php $calcs = salary_calcs(); $manage = salary_can_manage(); $dis = $manage ? '' : ' disabled';
 // Columns a country pack does not use stay as hidden fields, so saving keeps their values.
 $india = pack_has('pf_esi');
-$flags = array_merge(pack_has('tax') ? ['taxable'] : [], $india ? ['in_pf_wage', 'in_esi_wage'] : [], ['prorate']); ?>
+$flags = array_merge(pack_has('tax') || pack_has('custom_rules') ? ['taxable'] : [], $india ? ['in_pf_wage', 'in_esi_wage'] : [], ['prorate']); ?>
 <div class="mb-2 small"><a href="<?= e(url('salary')) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(t('Salaries')) ?></a></div>
 <div class="page-head"><h1><?= e(t('Salary components')) ?></h1></div>
 <form method="post" action="<?= e(url('salary', ['a' => 'components'])) ?>">

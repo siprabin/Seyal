@@ -191,7 +191,7 @@ function payroll_month_people(string $month): array
 /** Taxable pay, TDS and PT already paid this financial year, from locked runs before $month. */
 function payroll_ytd(int $userId, string $month): array
 {
-    $out = ['taxable' => 0.0, 'tds' => 0.0, 'pt' => 0.0, 'months' => 0];
+    $out = ['taxable' => 0.0, 'tds' => 0.0, 'pt' => 0.0, 'relief' => 0.0, 'months' => 0];
     $items = rows("SELECT i.data FROM payroll_items i JOIN payroll_runs r ON r.id = i.run_id
                    WHERE i.user_id = ? AND r.status = 'locked' AND r.month >= ? AND r.month < ?",
         [$userId, payroll_fy_first($month), $month]);
@@ -200,6 +200,7 @@ function payroll_ytd(int $userId, string $month): array
         $out['taxable'] += (float)($d['taxable_month'] ?? 0);
         $out['tds'] += (float)($d['calc']['tds'] ?? 0);
         $out['pt'] += (float)($d['calc']['pt'] ?? 0);
+        $out['relief'] += (float)($d['calc']['tax_relief'] ?? 0);
         $out['months']++;
     }
     return $out;
@@ -367,6 +368,7 @@ function payroll_totals(array $items): array
         }
         foreach (pack_call('pay_lines', $i['d']['calc'] ?? []) as $side => $lines) {
             foreach ($lines as $code => $l) {
+                $t[$side][$code] ??= [$l[0], 0.0];
                 $t[$side][$code][1] += (float)$l[1];
             }
         }
@@ -374,6 +376,28 @@ function payroll_totals(array $items): array
         $t['unpaid_days'] += (float)($i['d']['unpaid_days'] ?? 0);
     }
     return $t;
+}
+
+/**
+ * Statutory columns for a run's exports: 'employee' and 'employer' [code => label], today's lines first, then any other
+ * line the items were worked out with (rules change over time; each item keeps its own lines).
+ */
+function payroll_line_columns(array $items): array
+{
+    $cols = ['employee' => [], 'employer' => []];
+    foreach (pack_call('pay_lines', []) as $side => $lines) {
+        foreach ($lines as $code => $l) {
+            $cols[$side][$code] = $l[0];
+        }
+    }
+    foreach ($items as $i) {
+        foreach (pack_call('pay_lines', $i['d']['calc'] ?? []) as $side => $lines) {
+            foreach ($lines as $code => $l) {
+                $cols[$side][$code] ??= $l[0];
+            }
+        }
+    }
+    return $cols;
 }
 
 /** Settings asks for a second person to approve. */

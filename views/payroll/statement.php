@@ -95,19 +95,19 @@ $tax = $st['tax'];
   <?php if ($tax): ?>
   <div class="row">
     <div class="col-md-7">
-      <div class="small fw-semibold text-uppercase text-muted mb-1"><?= e(t('Income tax (:regime)', ['regime' => tax_regimes()[$tax['regime']] ?? $tax['regime']])) ?></div>
+      <div class="small fw-semibold text-uppercase text-muted mb-1"><?= e($tax['regime'] === '' ? ($tax['name'] ?? t('Income tax')) : t('Income tax (:regime)', ['regime' => tax_regimes()[$tax['regime']] ?? $tax['regime']])) ?></div>
       <table class="table table-sm small mb-0"><tbody>
         <tr><td><?= e(t('Gross salary')) ?></td><td class="text-end"><?= $m($tax['gross']) ?></td></tr>
         <?php if ($tax['exempt'] > 0): ?><tr><td><?= e(t('Not taxable')) ?></td><td class="text-end">− <?= $m($tax['exempt']) ?></td></tr><?php endif; ?>
-        <tr><td><?= e(t('Standard deduction')) ?></td><td class="text-end">− <?= $m($tax['std']) ?></td></tr>
+        <?php if ($tax['regime'] !== '' || $tax['std'] > 0): ?><tr><td><?= e($tax['regime'] === '' ? t('Tax-free allowance') : t('Standard deduction')) ?></td><td class="text-end">− <?= $m($tax['std']) ?></td></tr><?php endif; ?>
         <?php if ($tax['regime'] === 'old' && $tax['pt'] > 0): ?><tr><td><?= e(t('Professional tax')) ?></td><td class="text-end">− <?= $m($tax['pt']) ?></td></tr><?php endif; ?>
-        <?php if ($tax['deductions'] > 0): ?><tr><td><?= e(t('Declared deductions')) ?></td><td class="text-end">− <?= $m($tax['deductions']) ?></td></tr><?php endif; ?>
+        <?php if ($tax['deductions'] > 0): ?><tr><td><?= e($tax['regime'] === '' ? t('Tax-free contributions') : t('Declared deductions')) ?></td><td class="text-end">− <?= $m($tax['deductions']) ?></td></tr><?php endif; ?>
         <?php if ($tax['other_income'] > 0): ?><tr><td><?= e(t('Other income')) ?></td><td class="text-end">+ <?= $m($tax['other_income']) ?></td></tr><?php endif; ?>
         <tr class="fw-semibold"><td><?= e(t('Taxable income')) ?></td><td class="text-end"><?= $m($tax['taxable_income']) ?></td></tr>
         <tr><td><?= e(t('Tax on income')) ?></td><td class="text-end"><?= $m($tax['tax']) ?></td></tr>
         <tr><td><?= e(t('Income tax deducted')) ?></td><td class="text-end"><?= $m($tax['tds']) ?></td></tr>
       </tbody></table>
-      <p class="small text-muted mt-2 mb-0"><?= e(t('Tax on income is for the months paid so far. Form 16 from your employer is the final record.')) ?></p>
+      <p class="small text-muted mt-2 mb-0"><?= e($tax['regime'] === '' ? t('Tax on income is for the months paid so far, on this year\'s slabs. Your tax return or your employer\'s year-end statement is the final record.') : t('Tax on income is for the months paid so far. Form 16 from your employer is the final record.')) ?></p>
     </div>
   </div>
   <?php endif; ?>

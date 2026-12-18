@@ -92,7 +92,7 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
             </div>
           </div>
         <?php endforeach; ?>
-        <p class="small text-muted mb-<?= $hasTax ? '3' : '0' ?>"><?= e(pack_has('pf_esi') ? t('Adjustments are paid or recovered this month only. They do not count for PF or ESI.') : t('Adjustments are paid or recovered this month only.')) ?></p>
+        <p class="small text-muted mb-<?= $hasTax ? '3' : '0' ?>"><?= e(pack_has('pf_esi') ? t('Adjustments are paid or recovered this month only. They do not count for PF or ESI.') : (!empty($c['custom']['employee']) || !empty($c['custom']['employer']) ? t('Adjustments are paid or recovered this month only. They do not count for contributions.') : t('Adjustments are paid or recovered this month only.'))) ?></p>
 
         <?php if ($hasTax): ?>
         <label class="form-label" for="tds_override"><?= e(t('Income tax this month')) ?></label>
@@ -110,15 +110,23 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
     <div class="card">
       <div class="card-header fw-semibold"><?= e(t('How income tax is worked out')) ?></div>
       <ul class="list-group list-group-flush small">
-        <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Tax regime')) ?></span><span><?= e(tax_regimes()[$c['regime']] ?? $c['regime']) ?></span></li>
+        <?php $byMonth = ($c['tax_method'] ?? '') === 'month'; ?>
+        <?php if ($c['regime'] !== ''): ?><li class="list-group-item d-flex justify-content-between"><span><?= e(t('Tax regime')) ?></span><span><?= e(tax_regimes()[$c['regime']] ?? $c['regime']) ?></span></li><?php endif; ?>
+        <?php if (!$byMonth): ?>
         <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Taxable pay already paid this year')) ?></span><span><?= $money((float)($d['ytd']['taxable'] ?? 0)) ?></span></li>
+        <?php endif; ?>
         <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Taxable pay this month')) ?></span><span><?= $money((float)$d['taxable_month']) ?></span></li>
-        <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Taxable income for the year (projected)')) ?></span><span><?= $money((float)$c['taxable_year']) ?></span></li>
+        <?php if ((float)($c['tax_relief'] ?? 0) > 0): ?><li class="list-group-item d-flex justify-content-between"><span><?= e(t('Tax-free contributions this month')) ?></span><span>−<?= $money((float)$c['tax_relief']) ?></span></li><?php endif; ?>
+        <li class="list-group-item d-flex justify-content-between"><span><?= e($byMonth ? t('Taxable income for the year (this month × 12)') : t('Taxable income for the year (projected)')) ?></span><span><?= $money((float)$c['taxable_year']) ?></span></li>
         <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Income tax for the year')) ?></span><span><?= $money((float)$c['tax_year']) ?></span></li>
+        <?php if (!$byMonth): ?>
         <li class="list-group-item d-flex justify-content-between"><span><?= e(t('Already deducted this year')) ?></span><span><?= $money((float)($d['ytd']['tds'] ?? 0)) ?></span></li>
         <li class="list-group-item d-flex justify-content-between fw-semibold"><span><?= e(t('Spread over :n months, this month', ['n' => (int)($d['months_left'] ?? 0) + 1])) ?></span><span><?= $money((float)$d['tds_auto']) ?></span></li>
+        <?php else: ?>
+        <li class="list-group-item d-flex justify-content-between fw-semibold"><span><?= e(t('A twelfth, this month')) ?></span><span><?= $money((float)$d['tds_auto']) ?></span></li>
+        <?php endif; ?>
       </ul>
-      <div class="card-body small text-muted pt-2"><?= e(t('Only locked payrolls count as already paid. The rest of the year is projected from the current salary.')) ?></div>
+      <div class="card-body small text-muted pt-2"><?= e($byMonth ? t('Worked out from this month\'s pay only.') : t('Only locked payrolls count as already paid. The rest of the year is projected from the current salary.')) ?></div>
     </div>
     <?php endif; ?>
   </div>

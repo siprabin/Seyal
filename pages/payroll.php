@@ -302,7 +302,25 @@ switch ($action) {
                 }
                 export_xlsx($base . '-tds', t('Income tax'), [t('Name'), t('Employee ID'), t('PAN'), t('Tax regime'), t('Taxable pay this month'),
                     t('Taxable income (yearly, projected)'), t('Income tax for the year (projected)'), t('Income tax this month')], $out);
+            case 'contributions':
+                $cols = payroll_line_columns($items);
+                $out = [];
+                foreach ($items as $i) {
+                    $c = $i['d']['calc'];
+                    $pl = pack_call('pay_lines', $c);
+                    [$taxId] = $hr((int)$i['user_id'], ['tax_id']);
+                    $row = [$i['name'], (string)$i['employee_code'], $taxId, (float)$c['gross']];
+                    foreach ($cols as $side => $list) {
+                        foreach (array_keys($list) as $code) {
+                            $row[] = (float)($pl[$side][$code][1] ?? 0);
+                        }
+                    }
+                    $out[] = $row;
+                }
+                export_xlsx($base . '-contributions', t('Contributions and tax'), array_merge([t('Name'), t('Employee ID'), t('Tax number'), t('Gross pay')],
+                    array_values($cols['employee']), array_values($cols['employer'])), $out);
             default:
+                $cols = payroll_line_columns($items);
                 $compIds = [];
                 foreach ($items as $i) {
                     foreach ($i['d']['lines'] as $l) {
@@ -329,17 +347,17 @@ switch ($action) {
                         $row[] = $byId[$cid] ?? 0;
                     }
                     $pl = pack_call('pay_lines', $c);
-                    array_push($row, $adjE, $c['gross'], ...array_column($pl['employee'], 1));
-                    array_push($row, $c['other_deductions'], $c['net'], ...array_column($pl['employer'], 1));
+                    $amounts = fn(string $side) => array_map(fn($code) => (float)($pl[$side][$code][1] ?? 0), array_keys($cols[$side]));
+                    array_push($row, $adjE, $c['gross'], ...$amounts('employee'));
+                    array_push($row, $c['other_deductions'], $c['net'], ...$amounts('employer'));
                     $row[] = $c['employer_cost'];
                     $out[] = $row;
                 }
                 // Statutory columns as the country has them (India: PF, ESI, professional tax, income tax; employer PF, ESI...).
-                $pl = pack_call('pay_lines', []);
                 export_xlsx($base . '-register', t('Payroll register'), array_merge(
                     [t('Name'), t('Employee ID'), t('Department'), t('Paid days'), t('Unpaid days')], array_values($compIds),
-                    [t('Adjustments'), t('Gross pay')], array_column($pl['employee'], 0),
-                    [t('Other deductions'), t('Net pay')], array_column($pl['employer'], 0), [t('Cost to company')]), $out);
+                    [t('Adjustments'), t('Gross pay')], array_values($cols['employee']),
+                    [t('Other deductions'), t('Net pay')], array_values($cols['employer']), [t('Cost to company')]), $out);
         }
         break;
 
@@ -439,42 +457,47 @@ switch ($action) {
             } elseif (val("SELECT 1 FROM payroll_runs WHERE status = 'locked' AND month >= ?", [substr($from, 0, 7)])) {
                 $errors[] = t('A locked payroll already uses the rules from this date. Choose a date after the last locked month.');
             }
-            $data = [
-                'pf' => ['employee' => $num('pf_employee', 100), 'employer' => $num('pf_employer', 100), 'ceiling' => $num('pf_ceiling'),
-                    'eps' => $num('pf_eps', 100), 'eps_ceiling' => $num('pf_eps_ceiling'), 'edli' => $num('pf_edli', 100),
-                    'edli_ceiling' => $num('pf_edli_ceiling'), 'admin' => $num('pf_admin', 100)],
-                'esi' => ['employee' => $num('esi_employee', 100), 'employer' => $num('esi_employer', 100), 'limit' => $num('esi_limit')],
-                'pt' => [],
-                'tax' => ['cess' => $num('tax_cess', 100)],
-            ];
-            foreach ((array)($_POST['pt'] ?? []) as $st => $cfg) {
-                $st = (string)$st;
-                if (!isset(pt_states()[$st]) || $st === 'NONE' || trim((string)($cfg['slabs'] ?? '')) === '') {
-                    continue;
+            if (payroll_pack() === 'in') {
+                $data = [
+                    'pf' => ['employee' => $num('pf_employee', 100), 'employer' => $num('pf_employer', 100), 'ceiling' => $num('pf_ceiling'),
+                        'eps' => $num('pf_eps', 100), 'eps_ceiling' => $num('pf_eps_ceiling'), 'edli' => $num('pf_edli', 100),
+                        'edli_ceiling' => $num('pf_edli_ceiling'), 'admin' => $num('pf_admin', 100)],
+                    'esi' => ['employee' => $num('esi_employee', 100), 'employer' => $num('esi_employer', 100), 'limit' => $num('esi_limit')],
+                    'pt' => [],
+                    'tax' => ['cess' => $num('tax_cess', 100)],
+                ];
+                foreach ((array)($_POST['pt'] ?? []) as $st => $cfg) {
+                    $st = (string)$st;
+                    if (!isset(pt_states()[$st]) || $st === 'NONE' || trim((string)($cfg['slabs'] ?? '')) === '') {
+                        continue;
+                    }
+                    $slabs = $pairs((string)$cfg['slabs'], 1e6);
+                    if ($slabs === null) {
+                        $errors[] = t('Professional tax for :state: write one slab per line as "from amount", e.g. 25000 200.', ['state' => pt_states()[$st]]);
+                        continue;
+                    }
+                    $data['pt'][$st] = ['basis' => ($cfg['basis'] ?? '') === 'half_year' ? 'half_year' : 'month', 'slabs' => $slabs];
+                    if (trim((string)($cfg['feb'] ?? '')) !== '') {
+                        $data['pt'][$st]['feb'] = (float)str_replace(',', '', (string)$cfg['feb']);
+                    }
                 }
-                $slabs = $pairs((string)$cfg['slabs'], 1e6);
-                if ($slabs === null) {
-                    $errors[] = t('Professional tax for :state: write one slab per line as "from amount", e.g. 25000 200.', ['state' => pt_states()[$st]]);
-                    continue;
+                foreach (['new', 'old'] as $reg) {
+                    $slabs = $pairs((string)input("tax_{$reg}_slabs", ''), 100);
+                    $sur = $pairs((string)input("tax_{$reg}_surcharge", ''), 100);
+                    if (!$slabs || $sur === null) {
+                        $errors[] = t('Income tax slabs (:regime): write one per line as "from rate", e.g. 400000 5.', ['regime' => tax_regimes()[$reg]]);
+                        continue;
+                    }
+                    $data['tax'][$reg] = ['std' => $num("tax_{$reg}_std"), 'rebate_limit' => $num("tax_{$reg}_rebate_limit"),
+                        'rebate_max' => $num("tax_{$reg}_rebate_max"), 'marginal_relief' => (bool)input("tax_{$reg}_marginal"),
+                        'slabs' => $slabs, 'surcharge' => $sur];
                 }
-                $data['pt'][$st] = ['basis' => ($cfg['basis'] ?? '') === 'half_year' ? 'half_year' : 'month', 'slabs' => $slabs];
-                if (trim((string)($cfg['feb'] ?? '')) !== '') {
-                    $data['pt'][$st]['feb'] = (float)str_replace(',', '', (string)$cfg['feb']);
+                if ($data['pf']['ceiling'] <= 0 || $data['esi']['limit'] <= 0) {
+                    $errors[] = t('The PF ceiling and the ESI wage limit must be more than 0.');
                 }
-            }
-            foreach (['new', 'old'] as $reg) {
-                $slabs = $pairs((string)input("tax_{$reg}_slabs", ''), 100);
-                $sur = $pairs((string)input("tax_{$reg}_surcharge", ''), 100);
-                if (!$slabs || $sur === null) {
-                    $errors[] = t('Income tax slabs (:regime): write one per line as "from rate", e.g. 400000 5.', ['regime' => tax_regimes()[$reg]]);
-                    continue;
-                }
-                $data['tax'][$reg] = ['std' => $num("tax_{$reg}_std"), 'rebate_limit' => $num("tax_{$reg}_rebate_limit"),
-                    'rebate_max' => $num("tax_{$reg}_rebate_max"), 'marginal_relief' => (bool)input("tax_{$reg}_marginal"),
-                    'slabs' => $slabs, 'surcharge' => $sur];
-            }
-            if ($data['pf']['ceiling'] <= 0 || $data['esi']['limit'] <= 0) {
-                $errors[] = t('The PF ceiling and the ESI wage limit must be more than 0.');
+            } else {
+                [$data, $more] = generic_rules_from_post($_POST);
+                $errors = array_merge($errors, $more);
             }
             if ($errors) {
                 foreach ($errors as $err) {
@@ -491,7 +514,7 @@ switch ($action) {
         }
         $versions = statutory_versions();
         $show = (int)input_int('v') ?: (int)(statutory_version_on(today())['id'] ?? 0);
-        render('payroll/rules', [
+        render(payroll_pack() === 'in' ? 'payroll/rules' : 'payroll/rules_custom', [
             'pageTitle' => t('Statutory rules'), 'versions' => $versions, 'show' => $show,
             'rules' => salary_rules(), 'adding' => (bool)input('new'),
             'lastLocked' => val("SELECT MAX(month) FROM payroll_runs WHERE status = 'locked'"),

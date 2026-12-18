@@ -91,11 +91,12 @@ $revision = (int)$run['revision'];
   <?php foreach ([
       [t('People'), (string)$totals['people'], $flagged ? t(':n to check', ['n' => $flagged]) : ''],
       [t('Gross pay'), fmt_money($totals['gross']), $prevTotals ? t('Last month :amount', ['amount' => fmt_money($prevTotals['gross'])]) : ''],
-      [t('Deductions'), fmt_money($totals['total_deductions']), implode(' · ', array_map(fn($code, $l) => $code . ' ' . fmt_money($l[1]), array_keys($totals['employee']), $totals['employee']))],
+      [t('Deductions'), fmt_money($totals['total_deductions']), implode(' · ', array_map(fn($code, $l) => ($code === 'TDS' && !pack_has('pf_esi') ? $l[0] : $code) . ' ' . fmt_money($l[1]), array_keys($totals['employee']), $totals['employee']))],
       [t('Net pay'), fmt_money($totals['net']), $prevTotals ? t('Last month :amount', ['amount' => fmt_money($prevTotals['net'])]) : ''],
       [t('Cost to company'), fmt_money($totals['employer_cost']), pack_has('pf_esi')
           ? t('Employer PF :pf · ESI :esi', ['pf' => fmt_money(($totals['employer']['PF_ER'][1] ?? 0) + ($totals['employer']['PF_ADMIN'][1] ?? 0)), 'esi' => fmt_money($totals['employer']['ESI_ER'][1] ?? 0)])
-          : ($totals['benefits'] ? t('Employer benefits :amount', ['amount' => fmt_money($totals['benefits'])]) : '')],
+          : (array_sum(array_column($totals['employer'], 1)) > 0 ? t('Employer contributions :amount', ['amount' => fmt_money(array_sum(array_column($totals['employer'], 1)))])
+              : ($totals['benefits'] ? t('Employer benefits :amount', ['amount' => fmt_money($totals['benefits'])]) : ''))],
     ] as [$k, $v, $sub]): ?>
     <div class="col-6 col-lg">
       <div class="card h-100"><div class="card-body py-2">

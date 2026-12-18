@@ -26,19 +26,6 @@ $runOr404 = function (?int $id): array {
     return $run;
 };
 $back = fn(array $run) => url('payroll', ['a' => 'run', 'id' => $run['id']]);
-$flashPublish = function (array $res): void {
-    [$sent, $failed] = $res;
-    if (!mail_configured() || setting('payslip_email', '1') !== '1') {
-        flash('info', t('Payslips are published under My salary. No emails were sent (email is off or not set up).'));
-        return;
-    }
-    if ($sent || !$failed) {
-        flash('success', t('Payslips are published. :n people were emailed.', ['n' => $sent]));
-    }
-    if ($failed) {
-        flash('warning', t('Emails to :n people could not be sent. Try "Email payslips" again later.', ['n' => $failed]));
-    }
-};
 
 switch ($action) {
     case 'index':
@@ -215,7 +202,6 @@ switch ($action) {
             update('payroll_runs', ['status' => 'locked', 'locked_by' => uid(), 'locked_at' => now()], ['id' => $run['id']]);
             audit('payroll', (int)$run['id'], $label, 'lock');
             flash('success', t('Payroll for :month is locked. Income tax for the next months counts what was paid in it.', ['month' => $label]));
-            $flashPublish(payslips_publish(payroll_run((int)$run['id'])));
         } else {
             // A corrected payroll was locked before: it stays, so its history and payslips are kept.
             if ($run['status'] !== 'draft' || (int)$run['revision'] > 0) {
@@ -345,17 +331,6 @@ switch ($action) {
                      t('Other deductions'), t('Net pay'), t('Employer PF'), t('PF admin and EDLI'), t('Employer ESI'), t('Cost to company')]), $out);
         }
         break;
-
-    case 'email':
-        $manageOnly();
-        $run = $runOr404(input_int('id'));
-        if (!is_post() || $run['status'] !== 'locked') {
-            abort(403);
-        }
-        $res = payslips_publish($run);
-        audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'email', $res[0] . ' sent');
-        $flashPublish($res);
-        redirect($back($run));
 
     case 'unlock':
         $manageOnly();

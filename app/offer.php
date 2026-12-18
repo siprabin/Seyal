@@ -116,14 +116,14 @@ function offer_build(int $userId): array
         }
     }
     $keep = ['gross', 'pf_employee', 'pf_employer', 'eps', 'epf_employer', 'edli', 'pf_admin', 'esi_employee', 'esi_employer',
-        'gratuity', 'benefits', 'pt', 'tds', 'other_deductions', 'net', 'employer_cost', 'regime'];
+        'gratuity', 'benefits', 'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'regime'];
     return [[
         'letter' => offer_fill(offer_template(), $values),
         'name' => $p['name'], 'designation' => (string)$p['designation'], 'joining_date' => $joining,
         'company' => $values['company'], 'address' => (string)setting('org_address', ''),
         'signatory' => (string)setting('offer_signatory_name', ''), 'signatory_title' => (string)setting('offer_signatory_title', ''),
         'date' => today(), 'valid_until' => $validUntil, 'ctc_annual' => $ctcYear,
-        'lines' => $lines, 'calc' => array_intersect_key($c, array_flip($keep)),
+        'lines' => $lines, 'calc' => array_intersect_key($c, array_flip($keep)), 'pack' => payroll_pack(),
     ], null];
 }
 

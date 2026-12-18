@@ -6,6 +6,9 @@
  */
 $s = $offer['snap'];
 $c = $s['calc'] ?? [];
+// Statutory lines come from the country pack the letter was made under (letters before packs were India).
+$packLines = ($s['pack'] ?? 'in') . '_pay_lines';
+$pl = function_exists($packLines) ? $packLines($c, null, [], true) : ['employee' => [], 'employer' => []];
 $state = offer_state($offer);
 $logo = offer_logo_data();
 $m = fn(float $v) => e(fmt_money($v));
@@ -86,10 +89,7 @@ $deductions = array_filter($s['lines'] ?? [], fn($l) => $l['kind'] === 'deductio
       <tbody>
         <?php foreach ($earnings as $l): ?><?= $row($l['name'], (float)$l['amount']) ?><?php endforeach; ?>
         <?= $row(t('Gross pay'), (float)($c['gross'] ?? 0), 'fw-semibold') ?>
-        <?php if (!empty($c['pf_employer'])): ?><?= $row(t('Employer PF'), (float)$c['pf_employer']) ?><?php endif; ?>
-        <?php if (!empty($c['pf_admin']) || !empty($c['edli'])): ?><?= $row(t('PF admin and EDLI'), (float)($c['pf_admin'] ?? 0) + (float)($c['edli'] ?? 0)) ?><?php endif; ?>
-        <?php if (!empty($c['esi_employer'])): ?><?= $row(t('Employer ESI'), (float)$c['esi_employer']) ?><?php endif; ?>
-        <?php if (!empty($c['gratuity'])): ?><?= $row(t('Gratuity provision'), (float)$c['gratuity']) ?><?php endif; ?>
+        <?php foreach ($pl['employer'] as $l): ?><?php if ((float)$l[1] != 0.0): ?><?= $row($l[0], (float)$l[1]) ?><?php endif; ?><?php endforeach; ?>
         <?php foreach ($benefits as $l): ?><?= $row($l['name'], (float)$l['amount']) ?><?php endforeach; ?>
         <tr class="fw-bold table-light"><td><?= e(t('Cost to company (CTC)')) ?></td><td class="text-end"><?= $m((float)($c['employer_cost'] ?? 0)) ?></td><td class="text-end"><?= $m((float)($s['ctc_annual'] ?? 0)) ?></td></tr>
       </tbody>
@@ -97,15 +97,14 @@ $deductions = array_filter($s['lines'] ?? [], fn($l) => $l['kind'] === 'deductio
     <table class="table table-sm align-middle mb-2">
       <thead class="table-light"><tr><th><?= e(t('Deductions from gross pay (estimate)')) ?></th><th class="text-end" style="width:8.5rem"><?= e(t('Monthly')) ?></th><th class="text-end" style="width:8.5rem"><?= e(t('Yearly')) ?></th></tr></thead>
       <tbody>
-        <?php if (!empty($c['pf_employee'])): ?><?= $row(t('Employee PF'), (float)$c['pf_employee']) ?><?php endif; ?>
-        <?php if (!empty($c['esi_employee'])): ?><?= $row(t('Employee ESI'), (float)$c['esi_employee']) ?><?php endif; ?>
-        <?php if (!empty($c['pt'])): ?><?= $row(t('Professional tax'), (float)$c['pt']) ?><?php endif; ?>
-        <?php if (!empty($c['tds'])): ?><?= $row(t('Income tax (estimate)'), (float)$c['tds']) ?><?php endif; ?>
+        <?php foreach ($pl['employee'] as $l): ?><?php if ((float)$l[1] != 0.0): ?><?= $row($l[0], (float)$l[1]) ?><?php endif; ?><?php endforeach; ?>
         <?php foreach ($deductions as $l): ?><?= $row($l['name'], (float)$l['amount']) ?><?php endforeach; ?>
         <tr class="fw-bold table-success"><td><?= e(t('Take-home (estimate)')) ?></td><td class="text-end"><?= $m((float)($c['net'] ?? 0)) ?></td><td class="text-end"><?= $m((float)($c['net'] ?? 0) * 12) ?></td></tr>
       </tbody>
     </table>
-    <p class="small text-muted mb-0"><?= e(t('Take-home and income tax are estimates. Actual deductions depend on attendance, your tax declarations and the rules in force when salary is paid.')) ?></p>
+    <p class="small text-muted mb-0"><?= e(($s['pack'] ?? 'in') === 'in'
+        ? t('Take-home and income tax are estimates. Actual deductions depend on attendance, your tax declarations and the rules in force when salary is paid.')
+        : t('Take-home is an estimate. Actual pay depends on attendance and the rules in force when salary is paid.')) ?></p>
   </div>
 
   <?php if ($state === 'accepted'): ?>

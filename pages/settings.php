@@ -136,15 +136,23 @@ if (is_post()) {
         case 'payroll':
             $back = url('settings', ['tab' => 'payroll']);
             $up = fn(string $k, int $max) => mb_substr(strtoupper(preg_replace('/\s+/', '', (string)input($k, ''))), 0, $max);
+            // Country and currency are fixed once a payroll exists: amounts are never converted.
+            $oldCountry = company_country();
+            $country = strtoupper((string)input('company_country', $oldCountry));
+            $country = !payroll_started() && isset(countries()[$country]) ? $country : $oldCountry;
+            $currency = strtoupper((string)input('currency', ''));
+            $currency = !payroll_started() && isset(currencies()[$currency]) ? $currency : currency_code();
+            $fy = (string)max(1, min(12, (int)input('fy_start_month', 4)));
+            $india = $country === 'IN';
+            if ($country !== $oldCountry && (int)$fy === (int)pack_call('fy_start')) {
+                $fy = $india ? '4' : '1';   // still the old country's usual start: move to the new one's
+            }
             $vals = [
+                'company_country'   => $country,
+                'currency'          => $currency,
                 'org_legal_name'    => mb_substr(trim((string)input('org_legal_name', '')), 0, 150),
                 'org_address'       => mb_substr(trim(str_replace("\r\n", "\n", (string)input('org_address', ''))), 0, 500),
-                'org_pan'           => $up('org_pan', 10),
-                'org_tan'           => $up('org_tan', 10),
-                'org_pf_code'       => $up('org_pf_code', 22),
-                'org_esi_code'      => $up('org_esi_code', 17),
-                'default_pt_state'  => isset(pt_states()[input('default_pt_state')]) ? (string)input('default_pt_state') : 'NONE',
-                'fy_start_month'    => (string)max(1, min(12, (int)input('fy_start_month', 4))),
+                'fy_start_month'    => $fy,
                 'pay_day'           => (string)max(0, min(28, (int)input('pay_day', 0))),
                 'payroll_two_person' => input('payroll_two_person') ? '1' : '0',
                 'payslip_show_employer' => input('payslip_show_employer') ? '1' : '0',
@@ -155,17 +163,29 @@ if (is_post()) {
             $tpl = trim(str_replace("\r\n", "\n", mb_substr((string)input('offer_letter_template', ''), 0, 8000)));
             // The standard text is kept as "not set", so later improvements to it reach everyone who did not change it.
             $vals['offer_letter_template'] = $tpl === trim(offer_template_default()) ? '' : $tpl;
+            // Each country's registration fields are saved only while they are shown, so a switch does not wipe the others.
+            if ($india && $oldCountry === 'IN') {
+                $vals += [
+                    'org_pan'          => $up('org_pan', 10),
+                    'org_tan'          => $up('org_tan', 10),
+                    'org_pf_code'      => $up('org_pf_code', 22),
+                    'org_esi_code'     => $up('org_esi_code', 17),
+                    'default_pt_state' => isset(pt_states()[input('default_pt_state')]) ? (string)input('default_pt_state') : 'NONE',
+                ];
+            } elseif (!$india && $oldCountry !== 'IN') {
+                $vals['org_tax_id'] = $up('org_tax_id', 40);
+            }
             $errors = [];
-            if ($vals['org_pan'] !== '' && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $vals['org_pan'])) {
+            if (($vals['org_pan'] ?? '') !== '' && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $vals['org_pan'])) {
                 $errors[] = t('PAN must look like ABCDE1234F.');
             }
-            if ($vals['org_tan'] !== '' && !preg_match('/^[A-Z]{4}[0-9]{5}[A-Z]$/', $vals['org_tan'])) {
+            if (($vals['org_tan'] ?? '') !== '' && !preg_match('/^[A-Z]{4}[0-9]{5}[A-Z]$/', $vals['org_tan'])) {
                 $errors[] = t('TAN must look like ABCD12345E.');
             }
-            if ($vals['org_pf_code'] !== '' && !preg_match('/^[A-Z0-9\/]{5,22}$/', $vals['org_pf_code'])) {
+            if (($vals['org_pf_code'] ?? '') !== '' && !preg_match('/^[A-Z0-9\/]{5,22}$/', $vals['org_pf_code'])) {
                 $errors[] = t('PF establishment code: please enter a valid value.');
             }
-            if ($vals['org_esi_code'] !== '' && !preg_match('/^[0-9]{17}$/', $vals['org_esi_code'])) {
+            if (($vals['org_esi_code'] ?? '') !== '' && !preg_match('/^[0-9]{17}$/', $vals['org_esi_code'])) {
                 $errors[] = t('ESI employer code must be 17 digits.');
             }
             if (!$errors && !empty($_FILES['org_logo']['name'])) {

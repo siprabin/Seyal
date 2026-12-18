@@ -26,11 +26,12 @@ $revision = (int)$run['revision'];
       <ul class="dropdown-menu dropdown-menu-end">
         <li><a class="dropdown-item" href="<?= e($exp('register')) ?>"><i class="bi bi-table me-2"></i><?= e(t('Payroll register (Excel)')) ?></a></li>
         <?php if ($manage): ?><li><a class="dropdown-item" href="<?= e($exp('bank')) ?>" data-confirm="<?= e(t('This file has everyone\'s bank account numbers. Keep it safe.')) ?>"><i class="bi bi-bank me-2"></i><?= e(t('Bank transfer (Excel)')) ?></a></li><?php endif; ?>
-        <li><hr class="dropdown-divider"></li>
-        <li><a class="dropdown-item" href="<?= e($exp('ecr')) ?>"><i class="bi bi-file-text me-2"></i><?= e(t('PF ECR (text file)')) ?></a></li>
-        <li><a class="dropdown-item" href="<?= e($exp('esi')) ?>"><i class="bi bi-file-earmark-spreadsheet me-2"></i><?= e(t('ESI contributions (Excel)')) ?></a></li>
-        <li><a class="dropdown-item" href="<?= e($exp('pt')) ?>"><i class="bi bi-file-earmark-spreadsheet me-2"></i><?= e(t('Professional tax by state (Excel)')) ?></a></li>
-        <li><a class="dropdown-item" href="<?= e($exp('tds')) ?>"><i class="bi bi-file-earmark-spreadsheet me-2"></i><?= e(t('Income tax (TDS) (Excel)')) ?></a></li>
+        <?php if ($statExports = pack_call('exports')): ?>
+          <li><hr class="dropdown-divider"></li>
+          <?php foreach ($statExports as $type => $label): ?>
+            <li><a class="dropdown-item" href="<?= e($exp($type)) ?>"><i class="bi bi-<?= $type === 'ecr' ? 'file-text' : 'file-earmark-spreadsheet' ?> me-2"></i><?= e($label) ?></a></li>
+          <?php endforeach; ?>
+        <?php endif; ?>
       </ul>
     </div>
     <?php if ($manage && $status === 'draft'): ?>
@@ -90,9 +91,11 @@ $revision = (int)$run['revision'];
   <?php foreach ([
       [t('People'), (string)$totals['people'], $flagged ? t(':n to check', ['n' => $flagged]) : ''],
       [t('Gross pay'), fmt_money($totals['gross']), $prevTotals ? t('Last month :amount', ['amount' => fmt_money($prevTotals['gross'])]) : ''],
-      [t('Deductions'), fmt_money($totals['total_deductions']), t('PF :pf · ESI :esi · PT :pt · TDS :tds', ['pf' => fmt_money($totals['pf_employee']), 'esi' => fmt_money($totals['esi_employee']), 'pt' => fmt_money($totals['pt']), 'tds' => fmt_money($totals['tds'])])],
+      [t('Deductions'), fmt_money($totals['total_deductions']), implode(' · ', array_map(fn($code, $l) => $code . ' ' . fmt_money($l[1]), array_keys($totals['employee']), $totals['employee']))],
       [t('Net pay'), fmt_money($totals['net']), $prevTotals ? t('Last month :amount', ['amount' => fmt_money($prevTotals['net'])]) : ''],
-      [t('Cost to company'), fmt_money($totals['employer_cost']), t('Employer PF :pf · ESI :esi', ['pf' => fmt_money($totals['pf_employer'] + $totals['edli'] + $totals['pf_admin']), 'esi' => fmt_money($totals['esi_employer'])])],
+      [t('Cost to company'), fmt_money($totals['employer_cost']), pack_has('pf_esi')
+          ? t('Employer PF :pf · ESI :esi', ['pf' => fmt_money(($totals['employer']['PF_ER'][1] ?? 0) + ($totals['employer']['PF_ADMIN'][1] ?? 0)), 'esi' => fmt_money($totals['employer']['ESI_ER'][1] ?? 0)])
+          : ($totals['benefits'] ? t('Employer benefits :amount', ['amount' => fmt_money($totals['benefits'])]) : '')],
     ] as [$k, $v, $sub]): ?>
     <div class="col-6 col-lg">
       <div class="card h-100"><div class="card-body py-2">

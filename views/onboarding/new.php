@@ -92,8 +92,8 @@ $field = function (string $k, array $fd) {
           <?php endforeach; ?>
         </div>
         <div class="input-group">
-          <span class="input-group-text">₹</span>
-          <input type="number" class="form-control" id="offer_fill_amount" name="offer_fill_amount" min="0" step="1" value="<?= e(old('offer_fill_amount')) ?>" aria-label="<?= e(t('Amount')) ?>" placeholder="<?= e(t('Leave empty to add the salary later')) ?>">
+          <span class="input-group-text"><?= e(currency_symbol()) ?></span>
+          <input type="number" class="form-control" id="offer_fill_amount" name="offer_fill_amount" min="0" step="<?= e(money_step()) ?>" value="<?= e(old('offer_fill_amount')) ?>" aria-label="<?= e(t('Amount')) ?>" placeholder="<?= e(t('Leave empty to add the salary later')) ?>">
         </div>
         <div class="form-check form-switch mt-3">
           <input class="form-check-input" type="checkbox" role="switch" id="send_offer" name="send_offer" value="1"<?= checked(old('send_offer')) ?>>

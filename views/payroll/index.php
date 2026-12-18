@@ -2,7 +2,7 @@
 <div class="page-head">
   <h1><?= e(t('Payroll')) ?></h1>
   <div class="actions d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-secondary" href="<?= e(url('payroll', ['a' => 'rules'])) ?>"><i class="bi bi-journal-text"></i> <?= e(t('Statutory rules')) ?></a>
+    <?php if (pack_has('statutory_rules')): ?><a class="btn btn-outline-secondary" href="<?= e(url('payroll', ['a' => 'rules'])) ?>"><i class="bi bi-journal-text"></i> <?= e(t('Statutory rules')) ?></a><?php endif; ?>
     <?php if (salary_can_view()): ?><a class="btn btn-outline-secondary" href="<?= e(url('salary')) ?>"><i class="bi bi-cash-stack"></i> <?= e(t('Salaries')) ?></a><?php endif; ?>
   </div>
 </div>
@@ -63,6 +63,7 @@
         </div>
         <button class="btn btn-sm btn-outline-primary"><?= e(t('Open')) ?></button>
       </form>
+      <?php if (pack_has('form16')): ?>
       <form method="get" action="<?= e(url('payroll')) ?>" class="d-flex flex-wrap align-items-end gap-2">
         <input type="hidden" name="p" value="payroll"><input type="hidden" name="a" value="form_sixteen">
         <div>
@@ -71,7 +72,8 @@
         </div>
         <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> <?= e(t('Excel')) ?></button>
       </form>
+      <?php endif; ?>
     </div>
-    <div class="card-body pt-0 small text-muted"><?= e(t('From locked payrolls only. Form 16 itself is issued from the TRACES portal; these figures help fill Part B.')) ?></div>
+    <?php if (pack_has('form16')): ?><div class="card-body pt-0 small text-muted"><?= e(t('From locked payrolls only. Form 16 itself is issued from the TRACES portal; these figures help fill Part B.')) ?></div><?php endif; ?>
   </div>
 <?php endif; ?>

@@ -9,8 +9,11 @@ $hint = function (array $c): string {
         default     => (float)$c['rate'] ? t('Usually :amount', ['amount' => fmt_money((float)$c['rate'])]) : t('Fixed amount'),
     };
 };
-$amountVal = fn(int $id) => isset($data['amounts'][$id]) && $data['amounts'][$id] !== '' ? (string)(int)round((float)$data['amounts'][$id]) : '';
+$amountVal = fn(int $id) => isset($data['amounts'][$id]) && $data['amounts'][$id] !== '' ? (string)money_round((float)$data['amounts'][$id]) : '';
 $emp = salary_person($pid);
+$india = pack_has('pf_esi');
+$sym = currency_symbol();
+$step = money_step();
 ?>
 <div class="mb-2 small"><a href="<?= e(url('salary', ['a' => 'person', 'id' => $pid])) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e($person['name']) ?></a></div>
 <div class="page-head">
@@ -46,14 +49,16 @@ $emp = salary_person($pid);
           <div class="col-sm-6">
             <label class="form-label" for="fill_amount" data-salary-amount-label><?= e(salary_fill_modes()[$data['fill_mode']]) ?></label>
             <div class="input-group">
-              <span class="input-group-text">₹</span>
-              <input type="number" class="form-control" id="fill_amount" name="fill_amount" min="0" step="1" value="<?= $data['fill_amount'] ? e((string)(int)$data['fill_amount']) : '' ?>" required>
+              <span class="input-group-text"><?= e($sym) ?></span>
+              <input type="number" class="form-control" id="fill_amount" name="fill_amount" min="0" step="<?= e($step) ?>" value="<?= $data['fill_amount'] ? e((string)money_round((float)$data['fill_amount'])) : '' ?>" required>
               <button type="button" class="btn btn-outline-primary" data-salary-fill><i class="bi bi-magic"></i> <?= e(t('Fill')) ?></button>
             </div>
           </div>
           <div class="col-sm-6 small text-muted pt-sm-4">
-            <span data-salary-help="ctc"<?= $data['fill_mode'] === 'ctc' ? '' : ' hidden' ?>><?= e(t('The CTC covers gross pay and what the employer pays on top: PF, ESI, PF admin and EDLI, gratuity provision and benefits such as medical insurance.')) ?></span>
-            <span data-salary-help="take_home_month"<?= $data['fill_mode'] === 'take_home_month' ? '' : ' hidden' ?>><?= e(t('Pay in hand each month after PF, ESI, professional tax, income tax and other deductions. The CTC is worked out from it.')) ?></span>
+            <span data-salary-help="ctc"<?= $data['fill_mode'] === 'ctc' ? '' : ' hidden' ?>><?= e($india ? t('The CTC covers gross pay and what the employer pays on top: PF, ESI, PF admin and EDLI, gratuity provision and benefits such as medical insurance.')
+                : t('The CTC covers gross pay and what the employer pays on top, such as medical insurance and other benefits.')) ?></span>
+            <span data-salary-help="take_home_month"<?= $data['fill_mode'] === 'take_home_month' ? '' : ' hidden' ?>><?= e($india ? t('Pay in hand each month after PF, ESI, professional tax, income tax and other deductions. The CTC is worked out from it.')
+                : t('Pay in hand each month after deductions. The CTC is worked out from it.')) ?></span>
             <span data-salary-help="take_home_year"<?= $data['fill_mode'] === 'take_home_year' ? '' : ' hidden' ?>><?= e(t('Pay in hand for the year after all deductions. The CTC is worked out from it.')) ?></span>
           </div>
           <div class="col-12 small" data-salary-warnings></div>
@@ -72,8 +77,8 @@ $emp = salary_person($pid);
               <tr>
                 <td class="ps-3"><label for="amt<?= $id ?>" class="mb-0"><?= e($c['name']) ?></label> <span class="badge bg-light text-dark border"><?= e($c['code']) ?></span><?= $c['is_active'] ? '' : ' <span class="badge bg-secondary-subtle text-secondary-emphasis">' . e(t('Not active')) . '</span>' ?></td>
                 <td class="small text-muted d-none d-sm-table-cell"><?= e($hint($c)) ?></td>
-                <td class="pe-3"><div class="input-group input-group-sm"><span class="input-group-text">₹</span>
-                  <input type="number" class="form-control text-end" id="amt<?= $id ?>" name="amounts[<?= $id ?>]" min="0" step="1" value="<?= e($amountVal($id)) ?>" data-salary-amount="<?= $id ?>"></div></td>
+                <td class="pe-3"><div class="input-group input-group-sm"><span class="input-group-text"><?= e($sym) ?></span>
+                  <input type="number" class="form-control text-end" id="amt<?= $id ?>" name="amounts[<?= $id ?>]" min="0" step="<?= e($step) ?>" value="<?= e($amountVal($id)) ?>" data-salary-amount="<?= $id ?>"></div></td>
               </tr>
             <?php endforeach; ?>
           <?php endforeach; ?>
@@ -81,6 +86,7 @@ $emp = salary_person($pid);
         </table>
       </div>
 
+      <?php if (pack_has('tax_regime')): ?>
       <div class="card mb-3">
         <div class="card-header fw-semibold"><?= e(t('Income tax')) ?></div>
         <div class="card-body row g-3">
@@ -102,6 +108,7 @@ $emp = salary_person($pid);
           </div>
         </div>
       </div>
+      <?php endif; ?>
       <button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('Save salary')) ?></button>
       <a class="btn btn-link" href="<?= e(url('salary', ['a' => 'person', 'id' => $pid])) ?>"><?= e(t('Cancel')) ?></a>
     </div>
@@ -113,6 +120,7 @@ $emp = salary_person($pid);
           <?php $target = $data; require APP_ROOT . '/views/salary/_breakdown.php'; ?>
         </div>
       </div>
+      <?php if (pack_has('pt')): ?>
       <div class="card mt-3">
         <div class="card-body">
           <label class="form-label" for="pt_state"><?= e(t('Professional tax state')) ?></label>
@@ -126,6 +134,7 @@ $emp = salary_person($pid);
             <?php if (hr_can_manage()): ?><a href="<?= e(url('hr', ['a' => 'edit', 'id' => $pid])) ?>"><?= e(t('Change')) ?></a><?php endif; ?></p>
         </div>
       </div>
+      <?php endif; ?>
     </div>
   </div>
 </form>

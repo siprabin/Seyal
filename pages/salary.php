@@ -20,7 +20,7 @@ function salary_form_input(): array
 {
     $errors = [];
     $num = function (string $key, float $max = 1e9) use (&$errors): float {
-        $v = str_replace([',', ' ', '₹'], '', (string)input($key, '0'));
+        $v = amount_clean((string)input($key, '0'));
         if ($v === '') {
             return 0.0;
         }
@@ -28,11 +28,11 @@ function salary_form_input(): array
             $errors[$key] = t('Please enter an amount of 0 or more.');
             return 0.0;
         }
-        return round((float)$v);
+        return money_round((float)$v);
     };
     $amounts = [];
     foreach ((array)($_POST['amounts'] ?? []) as $id => $v) {
-        $v = str_replace([',', ' ', '₹'], '', (string)$v);
+        $v = amount_clean((string)$v);
         if ($v === '') {
             continue;
         }
@@ -40,7 +40,7 @@ function salary_form_input(): array
             $errors['amounts'] = t('Component amounts must be 0 or more.');
             continue;
         }
-        $amounts[(int)$id] = round((float)$v);
+        $amounts[(int)$id] = money_round((float)$v);
     }
     $mode = (string)input('fill_mode', 'ctc');
     $data = [
@@ -52,7 +52,7 @@ function salary_form_input(): array
         'deductions' => $num('deductions'),
     ];
     $data['ctc_annual'] = $data['fill_mode'] === 'ctc' ? $data['fill_amount'] : 0.0;
-    if (input('pt_state') !== null) {
+    if (pack_has('pt') && input('pt_state') !== null) {
         $pt = (string)input('pt_state');
         $data['pt_state'] = isset(pt_states()[$pt]) ? $pt : '';
     }
@@ -240,7 +240,7 @@ switch ($action) {
         }
         $mode = (string)input('offer_fill_mode', 'ctc');
         $mode = array_key_exists($mode, salary_fill_modes()) ? $mode : 'ctc';
-        $amount = (float)str_replace([',', ' ', '₹'], '', (string)input('offer_fill_amount', '0'));
+        $amount = (float)amount_clean((string)input('offer_fill_amount', '0'));
         if ($amount <= 0 || $amount > 1e9) {
             json_out(['html' => '<div class="small text-muted p-3">' . e(t('Enter an amount to see the gross pay, take-home and CTC.')) . '</div>']);
         }
@@ -452,7 +452,8 @@ switch ($action) {
                 }
             }
             $rate = round((float)str_replace(',', '.', (string)input('gratuity_rate', '4.81')), 2);
-            $vals = [
+            // PF and CTC options are India-only; other countries do not show or change them.
+            $vals = !pack_has('pf_esi') ? [] : [
                 'pf_wage_capped' => input('pf_wage_capped') === '0' ? '0' : '1',
                 'ctc_pf_charges' => input('ctc_pf_charges') ? '1' : '0',
                 'ctc_gratuity' => input('ctc_gratuity') ? '1' : '0',

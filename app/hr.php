@@ -35,9 +35,27 @@ function hr_groups(): array
  *   group, label, type (text|email|tel|date|select|textarea|number), max, options (select),
  *   required (needed before sending to HR), sensitive (masked, "show full numbers" needed),
  *   hr_only (the employee sees it but cannot edit), private (hidden from the employee),
- *   emergency (also visible to the person's managers), check (validation rule), col (Bootstrap width).
+ *   emergency (also visible to the person's managers), check (validation rule), col (Bootstrap width),
+ *   country ('IN': India only, 'intl': every other country).
+ * Only the fields for the company's country are returned, unless $all.
  */
-function hr_fields(): array
+function hr_fields(bool $all = false): array
+{
+    $fields = hr_field_list();
+    if ($all) {
+        return $fields;
+    }
+    $india = company_country() === 'IN';
+    $fields = array_filter($fields, fn($f) => !isset($f['country']) || ($f['country'] === 'IN') === $india);
+    if (!$india) {
+        // Account numbers outside India can have letters and run longer; the IBAN may be all there is.
+        $fields['bank_account'] = ['max' => 34, 'required' => false, 'check' => 'account_intl'] + $fields['bank_account'];
+    }
+    return $fields;
+}
+
+/** Every employee field, for all countries (see hr_fields()). */
+function hr_field_list(): array
 {
     $blood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
     return [
@@ -66,11 +84,13 @@ function hr_fields(): array
         'emergency2_relation' => ['group' => 'emergency', 'label' => t('Second contact relationship'), 'max' => 60, 'emergency' => true],
         'emergency2_phone'    => ['group' => 'emergency', 'label' => t('Second emergency contact phone'), 'type' => 'tel', 'max' => 20, 'check' => 'phone', 'emergency' => true],
 
-        'aadhaar'         => ['group' => 'ids', 'label' => t('Aadhaar number'), 'max' => 14, 'required' => true, 'sensitive' => true, 'check' => 'aadhaar'],
-        'pan'             => ['group' => 'ids', 'label' => t('PAN'), 'max' => 10, 'required' => true, 'sensitive' => true, 'check' => 'pan'],
-        'uan'             => ['group' => 'ids', 'label' => t('UAN (PF)'), 'max' => 12, 'sensitive' => true, 'check' => 'uan'],
-        'pf_number'       => ['group' => 'ids', 'label' => t('PF number'), 'max' => 30, 'sensitive' => true, 'check' => 'code'],
-        'esic_number'     => ['group' => 'ids', 'label' => t('ESIC number'), 'max' => 17, 'sensitive' => true, 'check' => 'digits'],
+        'aadhaar'         => ['group' => 'ids', 'label' => t('Aadhaar number'), 'max' => 14, 'required' => true, 'sensitive' => true, 'check' => 'aadhaar', 'country' => 'IN'],
+        'pan'             => ['group' => 'ids', 'label' => t('PAN'), 'max' => 10, 'required' => true, 'sensitive' => true, 'check' => 'pan', 'country' => 'IN'],
+        'uan'             => ['group' => 'ids', 'label' => t('UAN (PF)'), 'max' => 12, 'sensitive' => true, 'check' => 'uan', 'country' => 'IN'],
+        'pf_number'       => ['group' => 'ids', 'label' => t('PF number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'IN'],
+        'esic_number'     => ['group' => 'ids', 'label' => t('ESIC number'), 'max' => 17, 'sensitive' => true, 'check' => 'digits', 'country' => 'IN'],
+        'national_id'     => ['group' => 'ids', 'label' => t('National ID number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'intl'],
+        'tax_id'          => ['group' => 'ids', 'label' => t('Tax number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'intl'],
         'passport_number' => ['group' => 'ids', 'label' => t('Passport number'), 'max' => 12, 'sensitive' => true, 'check' => 'code'],
         'passport_expiry' => ['group' => 'ids', 'label' => t('Passport expiry date'), 'type' => 'date'],
         'driving_licence' => ['group' => 'ids', 'label' => t('Driving licence number'), 'max' => 20, 'sensitive' => true, 'check' => 'code'],
@@ -78,7 +98,9 @@ function hr_fields(): array
         'bank_holder'  => ['group' => 'bank', 'label' => t('Account holder name'), 'max' => 150, 'required' => true],
         'bank_name'    => ['group' => 'bank', 'label' => t('Bank name'), 'max' => 100, 'required' => true],
         'bank_account' => ['group' => 'bank', 'label' => t('Account number'), 'max' => 18, 'required' => true, 'sensitive' => true, 'check' => 'account'],
-        'bank_ifsc'    => ['group' => 'bank', 'label' => t('IFSC code'), 'max' => 11, 'required' => true, 'check' => 'ifsc'],
+        'bank_ifsc'    => ['group' => 'bank', 'label' => t('IFSC code'), 'max' => 11, 'required' => true, 'check' => 'ifsc', 'country' => 'IN'],
+        'bank_iban'    => ['group' => 'bank', 'label' => t('IBAN'), 'max' => 42, 'sensitive' => true, 'check' => 'iban', 'country' => 'intl'],
+        'bank_swift'   => ['group' => 'bank', 'label' => t('SWIFT / BIC'), 'max' => 11, 'check' => 'swift', 'country' => 'intl'],
         'bank_branch'  => ['group' => 'bank', 'label' => t('Branch'), 'max' => 100],
 
         'qualification'    => ['group' => 'education', 'label' => t('Highest qualification'), 'max' => 100],
@@ -100,10 +122,10 @@ function hr_fields(): array
         'probation_end'   => ['group' => 'employment', 'label' => t('Probation end date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
         'confirmation_date' => ['group' => 'employment', 'label' => t('Confirmation date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
         'exit_date'       => ['group' => 'employment', 'label' => t('Last working day'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
-        'pt_state'        => ['group' => 'employment', 'label' => t('Professional tax state'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => pt_states()],
+        'pt_state'        => ['group' => 'employment', 'label' => t('Professional tax state'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => pt_states(), 'country' => 'IN'],
         'on_payroll'      => ['group' => 'employment', 'label' => t('Paid through payroll'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
-        'pf_applicable'   => ['group' => 'employment', 'label' => t('PF applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
-        'esi_applicable'  => ['group' => 'employment', 'label' => t('ESI applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
+        'pf_applicable'   => ['group' => 'employment', 'label' => t('PF applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')], 'country' => 'IN'],
+        'esi_applicable'  => ['group' => 'employment', 'label' => t('ESI applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')], 'country' => 'IN'],
 
         'hr_notes' => ['group' => 'hr', 'label' => t('HR notes'), 'type' => 'textarea', 'max' => 1000, 'hr_only' => true, 'private' => true, 'col' => 12],
     ];
@@ -122,12 +144,14 @@ function pt_states(): array
     ];
 }
 
-function hr_doc_types(): array
+/** Document types for the company's country; $all also gives the other countries' (for labels of saved documents). */
+function hr_doc_types(bool $all = false): array
 {
+    $india = company_country() === 'IN';
     return [
         'photo'      => t('Photo'),
-        'aadhaar'    => t('Aadhaar card'),
-        'pan'        => t('PAN card'),
+    ] + ($all || $india ? ['aadhaar' => t('Aadhaar card'), 'pan' => t('PAN card')] : [])
+      + ($all || !$india ? ['national_id' => t('National ID card')] : []) + [
         'passport'   => t('Passport'),
         'licence'    => t('Driving licence'),
         'address'    => t('Address proof'),
@@ -268,7 +292,7 @@ function hr_profile(int $userId): array
 /** Keys of the fields kept in hr_employment (plain columns) instead of encrypted hr_details rows. */
 function hr_plain_fields(): array
 {
-    return array_keys(array_filter(hr_fields(), fn($f) => !empty($f['plain'])));
+    return array_keys(array_filter(hr_fields(true), fn($f) => !empty($f['plain'])));
 }
 
 /** The hr_employment row (column => value), or [] when there is none. */
@@ -470,6 +494,12 @@ function hr_clean(string $key, array $f, string $v): array
             return preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/', $compact) ? [$compact, null] : ['', t('IFSC code must look like SBIN0001234.')];
         case 'account':
             return preg_match('/^[0-9]{6,18}$/', $compact) ? [$compact, null] : ['', t('Account number must be 6 to 18 digits.')];
+        case 'account_intl':
+            return preg_match('/^[A-Z0-9]{4,34}$/', $compact) ? [$compact, null] : ['', t('Account number must be 4 to 34 letters or digits.')];
+        case 'iban':
+            return iban_valid($compact) ? [$compact, null] : ['', t('This IBAN is not valid. Please check it.')];
+        case 'swift':
+            return preg_match('/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/', $compact) ? [$compact, null] : ['', t('SWIFT / BIC must be 8 or 11 letters or digits, like NBADAEAA.')];
         case 'digits':
             return preg_match('/^[0-9]{6,17}$/', $compact) ? [$compact, null] : ['', t(':field: please enter a valid value.', ['field' => $label])];
         case 'empcode':

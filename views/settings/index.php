@@ -294,9 +294,43 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
   <div class="card-footer bg-white"><button class="btn btn-primary"><?= e(t('Save')) ?></button></div>
 </form>
 
-<?php elseif ($tab === 'payroll'): $logoUrl = org_logo_url(); ?>
+<?php elseif ($tab === 'payroll'): $logoUrl = org_logo_url(); $india = company_country() === 'IN'; $locked = payroll_started(); ?>
 <form method="post" action="<?= e(url('settings', ['a' => 'payroll'])) ?>" enctype="multipart/form-data" class="row g-3" style="max-width:960px">
   <?= csrf_field() ?>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-globe2"></i> <?= e(t('Country and currency')) ?></div>
+      <div class="card-body row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="company_country"><?= e(t('Country')) ?></label>
+          <select class="form-select" id="company_country" name="company_country"<?= $locked ? ' disabled' : '' ?>
+                  data-country-currency="<?= e(json_encode(array_combine(array_keys(countries()), array_map('country_currency', array_keys(countries()))))) ?>">
+            <?php foreach (countries() as $code => $name): ?><option value="<?= e($code) ?>"<?= selected(company_country(), $code) ?>><?= e($name) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="currency"><?= e(t('Currency')) ?></label>
+          <select class="form-select" id="currency" name="currency"<?= $locked ? ' disabled' : '' ?>>
+            <?php foreach (currencies() as $code => $cur): ?><option value="<?= e($code) ?>"<?= selected(currency_code(), $code) ?>><?= e($code . ' · ' . $cur[0]) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <p class="small text-muted mb-0">
+          <?= e(t('Payroll follows the country. India has PF, ESI, professional tax and income tax built in. For other countries, payroll works out gross and net pay with the deductions you add to each salary.')) ?>
+          <?= e($locked ? t('These cannot be changed now that payroll has been run: amounts are never converted between currencies.')
+              : t('Set these before adding salaries. Once a payroll has been run they cannot be changed, as amounts are never converted between currencies.')) ?>
+        </p>
+      </div>
+    </div>
+  </div>
+<?php if (!$locked): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var country = document.getElementById('company_country'), currency = document.getElementById('currency');
+  var map = JSON.parse(country.getAttribute('data-country-currency'));
+  country.addEventListener('change', function () { if (map[country.value]) currency.value = map[country.value]; });
+});
+</script>
+<?php endif; ?>
   <div class="col-12">
     <div class="card">
       <div class="card-header"><i class="bi bi-building"></i> <?= e(t('Company details on payslips')) ?></div>
@@ -328,6 +362,13 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
     <div class="card">
       <div class="card-header"><i class="bi bi-card-heading"></i> <?= e(t('Statutory registration numbers')) ?></div>
       <div class="card-body row g-3">
+        <?php if (!$india): ?>
+          <div class="col-md-6">
+            <label class="form-label" for="org_tax_id"><?= e(t('Company tax or registration number')) ?></label>
+            <input class="form-control font-monospace text-uppercase" id="org_tax_id" name="org_tax_id" maxlength="40" value="<?= e(setting('org_tax_id', '')) ?>">
+            <div class="form-text"><?= e(t('Shown on payslips.')) ?></div>
+          </div>
+        <?php else: ?>
         <?php foreach ([
             'org_pan'      => [t('Company PAN'), 'ABCDE1234F', 10],
             'org_tan'      => [t('TAN (for TDS)'), 'ABCD12345E', 10],
@@ -346,6 +387,7 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
           </select>
           <div class="form-text"><?= e(t('Used for anyone whose employee record does not name a state.')) ?></div>
         </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
@@ -356,7 +398,7 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
         <div class="col-md-4">
           <label class="form-label" for="fy_start_month"><?= e(t('Financial year starts in')) ?></label>
           <select class="form-select" id="fy_start_month" name="fy_start_month">
-            <?php foreach (month_names() as $m => $name): ?><option value="<?= $m ?>"<?= selected(setting('fy_start_month', '4'), $m) ?>><?= e($name) ?></option><?php endforeach; ?>
+            <?php foreach (month_names() as $m => $name): ?><option value="<?= $m ?>"<?= selected(payroll_fy_start_month(), $m) ?>><?= e($name) ?></option><?php endforeach; ?>
           </select>
         </div>
         <div class="col-md-4">
@@ -366,15 +408,11 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
             <?php for ($d = 1; $d <= 28; $d++): ?><option value="<?= $d ?>"<?= selected(setting('pay_day', '0'), $d) ?>><?= e(t('Day :n of the next month', ['n' => $d])) ?></option><?php endfor; ?>
           </select>
         </div>
-        <div class="col-md-4">
-          <label class="form-label"><?= e(t('Currency')) ?></label>
-          <div class="form-control-plaintext">INR (₹)</div>
-        </div>
         <div class="col-12">
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="payroll_two_person" name="payroll_two_person" value="1"<?= checked(setting('payroll_two_person', '0') === '1') ?>>
             <label class="form-check-label" for="payroll_two_person"><?= e(t('A second person must approve each payroll run before it is locked')) ?></label></div>
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="payslip_show_employer" name="payslip_show_employer" value="1"<?= checked(setting('payslip_show_employer', '0') === '1') ?>>
-            <label class="form-check-label" for="payslip_show_employer"><?= e(t('Show employer contributions (PF, ESI, gratuity) on payslips')) ?></label></div>
+            <label class="form-check-label" for="payslip_show_employer"><?= e($india ? t('Show employer contributions (PF, ESI, gratuity) on payslips') : t('Show employer contributions on payslips')) ?></label></div>
         </div>
         <p class="small text-muted mb-0"><?= e(t('Salary is worked out for each calendar month. Employees see their payslips under My salary once a payroll is locked.')) ?></p>
       </div>

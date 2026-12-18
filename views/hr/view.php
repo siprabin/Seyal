@@ -76,7 +76,7 @@ $post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
           <li class="list-group-item d-flex align-items-center gap-2 flex-wrap">
             <i class="bi <?= $d['mime'] === 'application/pdf' ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' ?> fs-5"></i>
             <div class="min-w-0 flex-grow-1">
-              <div class="fw-semibold"><?= e($docTypes[$d['doc_type']] ?? $d['doc_type']) ?></div>
+              <div class="fw-semibold"><?= e(hr_doc_types(true)[$d['doc_type']] ?? $d['doc_type']) ?></div>
               <a href="<?= e(url('hr', ['a' => 'doc', 'doc' => $d['id']])) ?>" target="_blank" rel="noopener" class="text-decoration-none text-break"><?= e($d['original_name']) ?></a>
               <span class="text-muted">· <?= e(human_size((int)$d['size_bytes'])) ?> · <?= e(fmt_date(substr($d['created_at'], 0, 10))) ?><?= $d['uploader'] ? ' · ' . e($d['uploader']) : '' ?></span>
             </div>

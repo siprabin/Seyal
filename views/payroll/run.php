@@ -16,7 +16,6 @@ $diff = function (float $now, ?float $before): string {
 };
 $flagged = count(array_filter($items, fn($i) => !empty($i['d']['warnings'])));
 $revision = (int)$run['revision'];
-$emailed = $status === 'locked' ? (int)val("SELECT COUNT(DISTINCT user_id) FROM notification_log WHERE kind = ? AND ref_date = ? AND status = 'ok'", ['payslip_r' . $revision, $run['month'] . '-01']) : 0;
 ?>
 <div class="mb-2 small"><a href="<?= e(url('payroll')) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(t('Payroll')) ?></a></div>
 <div class="page-head">
@@ -45,10 +44,6 @@ $emailed = $status === 'locked' ? (int)val("SELECT COUNT(DISTINCT user_id) FROM 
       <form method="post" action="<?= e(url('payroll', ['a' => 'lock', 'id' => $id])) ?>" data-confirm="<?= e(t('Lock the payroll for :month? Payslips are then published to everyone in it.', ['month' => $label])) ?>"><?= csrf_field() ?>
         <button class="btn btn-success"><i class="bi bi-lock"></i> <?= e(t('Lock')) ?></button></form>
     <?php elseif ($manage && $status === 'locked'): ?>
-      <?php if (mail_configured() && setting('payslip_email', '1') === '1'): ?>
-        <form method="post" action="<?= e(url('payroll', ['a' => 'email', 'id' => $id])) ?>"><?= csrf_field() ?>
-          <button class="btn btn-outline-primary" title="<?= e(t('Emails only the people who have not had this payslip yet.')) ?>"><i class="bi bi-envelope"></i> <?= e(t('Email payslips')) ?></button></form>
-      <?php endif; ?>
       <?php if (payroll_can_unlock($run)): ?>
         <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#unlockBox"><i class="bi bi-unlock"></i> <?= e(t('Unlock to correct')) ?></button>
       <?php endif; ?>
@@ -60,7 +55,6 @@ $emailed = $status === 'locked' ? (int)val("SELECT COUNT(DISTINCT user_id) FROM 
   <?= e(t('Worked out by :name on :date.', ['name' => $run['calculated_by_name'] ?? '—', 'date' => fmt_datetime((string)$run['calculated_at'])])) ?>
   <?php if ($run['approved_at']): ?> · <?= e(t('Approved by :name on :date.', ['name' => $run['approved_by_name'] ?? '—', 'date' => fmt_datetime($run['approved_at'])])) ?><?php endif; ?>
   <?php if ($run['locked_at']): ?> · <?= e(t('Locked by :name on :date.', ['name' => $run['locked_by_name'] ?? '—', 'date' => fmt_datetime($run['locked_at'])])) ?><?php endif; ?>
-  <?php if ($status === 'locked' && $items): ?> · <?= e($revision > 0 ? t('Revised payslips emailed to :n.', ['n' => $emailed]) : t('Payslips emailed to :n of :total.', ['n' => $emailed, 'total' => count($items)])) ?><?php endif; ?>
 </div>
 
 <?php if ($revision > 0): ?>

@@ -1,7 +1,7 @@
 <?php
 /**
- * Payslips: what employees see once a payroll is locked. A printable payslip per person and month,
- * emails when payslips are published, a yearly salary statement, Form 16 (Part B) figures for HR,
+ * Payslips: what employees see once a payroll is locked. A printable payslip per person and month
+ * (employees open and download their own), a yearly salary statement, Form 16 (Part B) figures for HR,
  * and unlocking a locked payroll to correct it (earlier figures are kept as history).
  */
 declare(strict_types=1);
@@ -98,44 +98,6 @@ function payslip_data(array $item, array $run): array
     ];
 }
 
-/** Email employees that their payslip is ready (once per person and revision). Returns [sent, failed, skipped]. */
-function payslips_publish(array $run): array
-{
-    $sent = $failed = $skipped = 0;
-    if (!mail_configured() || setting('payslip_email', '1') !== '1') {
-        return [0, 0, 0];
-    }
-    $kind = 'payslip_r' . (int)$run['revision'];
-    $date = $run['month'] . '-01';
-    $label = payroll_month_label($run['month']);
-    $company = (string)(setting('org_legal_name', '') ?: setting('company_name', APP_NAME));
-    foreach (rows('SELECT i.id, i.data, u.id AS user_id, u.name, u.email, u.lang, u.is_active FROM payroll_items i JOIN users u ON u.id = i.user_id WHERE i.run_id = ?', [$run['id']]) as $p) {
-        $unchanged = (int)$run['revision'] > 0
-            && !payroll_item_changed((int)$run['id'], (int)$p['user_id'], json_decode(hr_decrypt((string)$p['data']), true) ?: [], (int)$run['revision']);
-        if (!$p['is_active'] || !$p['email'] || $unchanged || val("SELECT 1 FROM notification_log WHERE kind = ? AND user_id = ? AND ref_date = ? AND status = 'ok'", [$kind, $p['user_id'], $date])) {
-            $skipped++;
-            continue;
-        }
-        $link = base_url() . '/index.php?' . http_build_query(['p' => 'salary', 'a' => 'payslip', 'id' => $p['id']]);
-        $err = with_lang($p['lang'], function () use ($p, $link, $label, $company, $run) {
-            $month = payroll_month_label($run['month']);
-            $subject = (int)$run['revision'] > 0
-                ? t('Your revised payslip for :month', ['month' => $month])
-                : t('Your payslip for :month is ready', ['month' => $month]);
-            $html = '<p>' . e(t('Hello :name,', ['name' => $p['name']])) . '</p>'
-                . '<p>' . e((int)$run['revision'] > 0
-                    ? t('Your payslip for :month from :company has been corrected. Please use the new one.', ['month' => $month, 'company' => $company])
-                    : t('Your payslip for :month from :company is ready.', ['month' => $month, 'company' => $company])) . '</p>'
-                . '<p><a href="' . e($link) . '" style="display:inline-block;background:#1f3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">' . e(t('View payslip')) . '</a></p>'
-                . '<p>' . e(t('Log in to see it. You can print it or save it as a PDF from there; all your payslips are under My salary.')) . '</p>';
-            return send_mail($p['email'], $subject, $html);
-        });
-        log_notification($kind, 'email', (int)$p['user_id'], $date, (int)$p['id'], $p['email'], $err);
-        $err ? $failed++ : $sent++;
-    }
-    return [$sent, $failed, $skipped];
-}
-
 /** Can this locked run be unlocked to correct it? Only the latest locked month, and no later month approved. */
 function payroll_can_unlock(array $run): bool
 {
@@ -162,7 +124,7 @@ function payroll_unlock(array $run, string $reason): void
     }
 }
 
-/** Has this person's pay changed since the revision before? (Only they get a "revised payslip" email.) */
+/** Has this person's pay changed since an earlier revision of the month's payroll? */
 function payroll_item_changed(int $runId, int $userId, array $now, int $revision): bool
 {
     $h = row('SELECT data FROM payroll_item_history WHERE run_id = ? AND user_id = ? AND revision = ? ORDER BY id DESC LIMIT 1', [$runId, $userId, $revision - 1]);

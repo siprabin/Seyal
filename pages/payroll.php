@@ -107,6 +107,23 @@ switch ($action) {
             abort(404);
         }
         $run = payroll_run((int)$item['run_id']);
+        if (is_post() && input('add_gratuity')) {
+            // Add the worked-out end-of-service gratuity as an adjustment (not taxable), once.
+            $manageOnly();
+            if ($run['status'] !== 'draft') {
+                abort(403);
+            }
+            $g = !empty($item['d']['exit_date']) ? gratuity_for((int)$item['user_id'], (string)$item['d']['exit_date']) : null;
+            $adj = (array)($item['d']['adjustments'] ?? []);
+            if ($g && $g['amount'] > 0 && !in_array(gratuity_label(), array_column($adj, 'label'), true)) {
+                $adj[] = ['kind' => 'earning', 'label' => gratuity_label(), 'amount' => $g['amount'], 'taxable' => false,
+                    'note' => gratuity_service_text($g['days'])];
+                payroll_recalculate_item($run, $item, ['adjustments' => $adj, 'tds_override' => $item['d']['tds_override'] ?? null]);
+                audit('payroll', (int)$run['id'], $item['name'] . ' — ' . payroll_month_label($run['month']), 'adjust_pay', '+' . gratuity_label());
+                flash('success', t('Saved. :name\'s pay is worked out again.', ['name' => $item['name']]));
+            }
+            redirect(url('payroll', ['a' => 'item', 'id' => $item['id']]));
+        }
         if (is_post()) {
             $manageOnly();
             if ($run['status'] !== 'draft') {
@@ -157,6 +174,8 @@ switch ($action) {
             'pageTitle' => $item['name'] . ' — ' . payroll_month_label($run['month']), 'item' => $item, 'run' => $run,
             'prevId' => $pos > 0 ? $ids[$pos - 1] : null, 'nextId' => $ids[$pos + 1] ?? null,
             'rules' => salary_rules(date('Y-m-t', strtotime($run['month'] . '-01'))),
+            'gratuity' => !empty($item['d']['exit_date']) && $item['d']['exit_date'] <= date('Y-m-t', strtotime($run['month'] . '-01'))
+                ? gratuity_for((int)$item['user_id'], (string)$item['d']['exit_date']) : null,
         ]);
         break;
 
@@ -225,7 +244,7 @@ switch ($action) {
             $v = hr_values($uid);
             return array_map(fn($k) => trim((string)($v[$k] ?? '')), $keys);
         };
-        if ($type === 'bank') {
+        if (in_array($type, ['bank', 'wps'], true)) {
             $manageOnly();
         }
         if (!in_array($type, ['register', 'bank'], true) && !isset(pack_call('exports')[$type])) {
@@ -302,6 +321,39 @@ switch ($action) {
                 }
                 export_xlsx($base . '-tds', t('Income tax'), [t('Name'), t('Employee ID'), t('PAN'), t('Tax regime'), t('Taxable pay this month'),
                     t('Taxable income (yearly, projected)'), t('Income tax for the year (projected)'), t('Income tax this month')], $out);
+            case 'wps':
+                [$file, $sif, $problems] = wps_sif($run, $items);
+                if ($problems) {
+                    foreach (array_slice($problems, 0, 8) as $p) {
+                        flash('danger', $p);
+                    }
+                    if (count($problems) > 8) {
+                        flash('danger', t('And :n more.', ['n' => count($problems) - 8]));
+                    }
+                    redirect(url('payroll', ['a' => 'run', 'id' => $run['id']]));
+                }
+                while (ob_get_level()) {
+                    ob_end_clean();
+                }
+                header('Content-Type: text/plain; charset=utf-8');
+                header('Content-Disposition: attachment; filename="' . $file . '"');
+                echo $sif;
+                exit;
+            case 'gratuity':
+                // What the company owes in gratuity at the month's end, as if each contract ended then (for the accounts).
+                $end = date('Y-m-t', strtotime($run['month'] . '-01'));
+                $out = [];
+                foreach ($items as $i) {
+                    $asOf = min($end, (string)($i['d']['exit_date'] ?? '') ?: $end);
+                    $g = gratuity_for((int)$i['user_id'], $asOf, ($i['d']['exit_date'] ?? null) ? null : '');
+                    if (!$g) {
+                        continue;
+                    }
+                    $out[] = [$i['name'], (string)$i['employee_code'], fmt_date($g['joining_date']), fmt_date($g['as_of']),
+                        round($g['years'], 2), $g['wage'], $g['full'], $g['amount']];
+                }
+                export_xlsx($base . '-gratuity', t('End-of-service gratuity'), [t('Name'), t('Employee ID'), t('Date of joining'), t('Up to'),
+                    t('Years of service'), t('Gratuity wage (monthly)'), t('Gratuity in full'), t('Gratuity due')], $out);
             case 'contributions':
                 $cols = payroll_line_columns($items);
                 $out = [];

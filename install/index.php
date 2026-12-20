@@ -212,6 +212,7 @@ if (!$installed && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Payroll country: its currency and financial year follow (both can be changed in Settings until the first payroll).
                     'company_country' => $a['country'], 'currency' => country_currency($a['country']),
                     'fy_start_month' => $a['country'] === 'IN' ? '4' : '1',
+                    'working_days' => country_working_days($a['country']),   // the usual working week; Attendance settings can change it
                 ] as $k => $v) {
                     $set->execute([$k, $v]);
                 }
@@ -342,7 +343,7 @@ $steps = ['check' => '1. Server check', 'database' => '2. Database', 'admin' => 
       <div class="col-md-6"><label class="form-label">Confirm password</label><input type="password" class="form-control" name="admin_pass2" minlength="8" required autocomplete="new-password"></div>
       <div class="col-md-6"><label class="form-label" for="country">Country</label>
         <select class="form-select" id="country" name="country"><?php foreach (countries() as $code => $cname): ?><option value="<?= h($code) ?>"<?= ($adminForm['country'] ?? 'IN') === $code ? ' selected' : '' ?>><?= h($cname) ?></option><?php endforeach; ?></select>
-        <div class="form-text">Sets the payroll currency and financial year. You can change it in Settings until the first payroll.</div></div>
+        <div class="form-text">Sets the payroll currency, financial year and working week. You can change them in Settings.</div></div>
       <div class="col-md-6"><label class="form-label">Default language</label>
         <select class="form-select" name="lang"><?php foreach ($installLangs as $code => $label): ?><option value="<?= h($code) ?>"<?= $adminForm['lang'] === $code ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></div>
       <div class="col-md-6"><label class="form-label">Time zone</label>

@@ -106,6 +106,47 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
       <?php if ($editable): ?><div class="card-footer bg-white"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(t('Save and work out again')) ?></button></div><?php endif; ?>
     </form>
 
+    <?php if (!empty($gratuity)): $g = $gratuity; $added = in_array(gratuity_label(), array_column($adj, 'label'), true); ?>
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><?= e(gratuity_label()) ?></div>
+      <div class="card-body small">
+        <dl class="row mb-2">
+          <dt class="col-6 fw-normal text-muted"><?= e(t('Service')) ?></dt>
+          <dd class="col-6 text-end mb-1"><?= e(fmt_date($g['joining_date'])) ?> – <?= e(fmt_date($g['as_of'])) ?><br><?= e(gratuity_service_text($g['days'])) ?></dd>
+          <dt class="col-6 fw-normal text-muted"><?= e(t('Gratuity wage (monthly)')) ?></dt>
+          <dd class="col-6 text-end mb-1"><?= $money($g['wage']) ?></dd>
+          <?php if (company_country() === 'SA'): ?>
+          <dt class="col-6 fw-normal text-muted"><?= e(t('Reason for leaving')) ?></dt>
+          <dd class="col-6 text-end mb-1"><?= e(hr_exit_reasons()[$g['reason']] ?? t('Not set')) ?></dd>
+          <?php if ($g['share'] < 1): ?>
+          <dt class="col-6 fw-normal text-muted"><?= e(t('Gratuity in full')) ?></dt>
+          <dd class="col-6 text-end mb-1"><?= $money($g['full']) ?></dd>
+          <dt class="col-6 fw-normal text-muted"><?= e(t('Share due on resignation')) ?></dt>
+          <dd class="col-6 text-end mb-1"><?= e(rtrim(rtrim(number_format($g['share'] * 100, 1), '0'), '.')) ?>%</dd>
+          <?php endif; ?>
+          <?php endif; ?>
+          <dt class="col-6"><?= e(t('Gratuity due')) ?></dt>
+          <dd class="col-6 text-end mb-1 fw-semibold"><?= $money($g['amount']) ?></dd>
+        </dl>
+        <?php if ($g['capped']): ?><p class="text-muted mb-2"><?= e(t('Limited to two years\' wage.')) ?></p><?php endif; ?>
+        <?php if (company_country() === 'SA' && $g['reason'] === ''): ?><p class="text-muted mb-2"><?= e(t('No reason for leaving in their employee record: worked out in full, as when the company ends the contract.')) ?></p><?php endif; ?>
+        <p class="text-muted mb-0"><?= e(company_country() === 'AE'
+            ? t('21 days\' wage for each of the first five years and 30 days\' for each year after; nothing under a year. Check it before paying.')
+            : t('Half a month\'s wage for each of the first five years and a month\'s for each year after; less on resignation. Check it before paying.')) ?></p>
+      </div>
+      <?php if ($editable && $g['amount'] > 0): ?>
+      <div class="card-footer bg-white">
+        <?php if ($added): ?>
+          <span class="small text-success"><i class="bi bi-check-circle"></i> <?= e(t('Added to this month\'s pay as an adjustment.')) ?></span>
+        <?php else: ?>
+          <form method="post"><?= csrf_field() ?><input type="hidden" name="add_gratuity" value="1">
+            <button class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg"></i> <?= e(t('Add to this month\'s pay')) ?></button></form>
+        <?php endif; ?>
+      </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
     <?php if ($hasTax): ?>
     <div class="card">
       <div class="card-header fw-semibold"><?= e(t('How income tax is worked out')) ?></div>

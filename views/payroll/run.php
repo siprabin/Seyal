@@ -28,8 +28,8 @@ $revision = (int)$run['revision'];
         <?php if ($manage): ?><li><a class="dropdown-item" href="<?= e($exp('bank')) ?>" data-confirm="<?= e(t('This file has everyone\'s bank account numbers. Keep it safe.')) ?>"><i class="bi bi-bank me-2"></i><?= e(t('Bank transfer (Excel)')) ?></a></li><?php endif; ?>
         <?php if ($statExports = pack_call('exports')): ?>
           <li><hr class="dropdown-divider"></li>
-          <?php foreach ($statExports as $type => $label): ?>
-            <li><a class="dropdown-item" href="<?= e($exp($type)) ?>"><i class="bi bi-<?= $type === 'ecr' ? 'file-text' : 'file-earmark-spreadsheet' ?> me-2"></i><?= e($label) ?></a></li>
+          <?php foreach ($statExports as $type => $label): if ($type === 'wps' && !$manage) { continue; } ?>
+            <li><a class="dropdown-item" href="<?= e($exp($type)) ?>"<?= $type === 'wps' ? ' data-confirm="' . e(t('This file has everyone\'s bank account numbers. Keep it safe.')) . '"' : '' ?>><i class="bi bi-<?= in_array($type, ['ecr', 'wps'], true) ? 'file-text' : 'file-earmark-spreadsheet' ?> me-2"></i><?= e($label) ?></a></li>
           <?php endforeach; ?>
         <?php endif; ?>
       </ul>

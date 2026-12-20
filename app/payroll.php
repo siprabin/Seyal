@@ -282,7 +282,9 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
         $warn[] = t('The month is not over: days from today on are counted as paid.');
     }
     if ($res['exit_date'] && $res['exit_date'] <= $to) {
-        $warn[] = t('Leaving on :date: add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])]);
+        $warn[] = gratuity_on()
+            ? t('Leaving on :date: check the end-of-service gratuity, and add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])])
+            : t('Leaving on :date: add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])]);
     }
     $res['warnings'] = $warn;
     return [$res, null];

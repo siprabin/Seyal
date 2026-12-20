@@ -114,6 +114,16 @@ function country_currency(string $country): string
     return $map[$country] ?? 'USD';
 }
 
+/** The usual working week of a country (1 = Monday … 7 = Sunday), for the installer: Sunday to Thursday in most of the Gulf, Monday to Friday in the UAE. */
+function country_working_days(string $country): string
+{
+    return match ($country) {
+        'SA', 'KW', 'QA', 'BH', 'OM' => '7,1,2,3,4',
+        'AE' => '1,2,3,4,5',
+        default => '1,2,3,4,5,6',
+    };
+}
+
 /** The company's country (Settings → HR & Payroll); India until set. */
 function company_country(): string
 {

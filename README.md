@@ -467,7 +467,7 @@ The password is used only to connect and to write `config/config.php`; it is nev
 
 **Step 3 — Company & Super Admin**
 
-Enter your company name, the first administrator's name, email and password (min. 8 characters), the country (it sets the payroll currency and financial year; choosing one also suggests its time zone), the default language and the time zone. Click **Install**. The installer creates all tables and the Super Admin account.
+Enter your company name, the first administrator's name, email and password (min. 8 characters), the country (it sets the payroll currency, financial year and usual working week; choosing one also suggests its time zone), the default language and the time zone. Click **Install**. The installer creates all tables and the Super Admin account.
 
 **Step 4 — Finished**
 

@@ -5,7 +5,9 @@
  * (Payroll → Statutory rules, stored in statutory_rules for the company country):
  *   - contributions and deductions: a % of a wage (gross, taxable pay or chosen components), optionally capped,
  *     or a table of amounts by wage band; the employee part comes off pay, the employer part is paid on top;
+ *   - each contribution can apply to everyone, to nationals of the company's country only, or to everyone else;
  *   - income tax (optional): yearly slabs with a tax-free allowance, spread over the year or worked out each month.
+ * Gulf extras (gratuity, the UAE WPS file, ready-made rules) are in app/countries/gulf.php.
  * Without a version nothing statutory is worked out. Functions named generic_* are called through pack_call() (app/country.php).
  */
 declare(strict_types=1);
@@ -48,9 +50,26 @@ function generic_bases(): array
     return ['gross' => t('Gross pay'), 'taxable' => t('Taxable pay'), 'components' => t('Chosen components')];
 }
 
+/** Who contributions apply to: whether the person is a national of the company's country (not set: no). */
 function generic_person(array $emp): array
 {
-    return [];
+    return ['national' => (string)($emp['is_national'] ?? '') === '1'];
+}
+
+/** Who a contribution can apply to. */
+function generic_applies(): array
+{
+    return ['all' => t('Everyone'), 'nationals' => t('Nationals only'), 'others' => t('Everyone but nationals')];
+}
+
+/** Does a contribution apply to this person? Without a person (column headings, estimates for nobody yet) every one does. */
+function generic_item_applies(array $item, array $who): bool
+{
+    $applies = (string)($item['applies'] ?? 'all');
+    if ($applies === 'all' || !array_key_exists('national', $who)) {
+        return true;
+    }
+    return ($applies === 'nationals') === (bool)$who['national'];
 }
 
 /** The wage a contribution is worked out on, from pay lines (adjustments never count). */
@@ -143,6 +162,9 @@ function generic_compute(array $lines, array $who, array $rules): array
     $custom = ['employee' => [], 'employer' => []];
     $eeTotal = $erTotal = $relief = 0.0;
     foreach ((array)($rules['items'] ?? []) as $item) {
+        if (!generic_item_applies($item, $who)) {
+            continue;
+        }
         $wage = generic_item_wage($item, $lines);
         $rateWage = isset($who['rate_lines']) ? generic_item_wage($item, $who['rate_lines']) : $wage;
         $a = generic_item_amounts($item, $wage, $rateWage);
@@ -240,18 +262,26 @@ function generic_pay_lines(array $c, ?array $rules = null, array $who = [], bool
 
 function generic_warnings(array $calc, array $hr, array $who, array $rules): array
 {
+    $out = [];
     if ($calc['net'] > 0 && trim($hr['bank_account'] ?? '') === '' && trim($hr['bank_iban'] ?? '') === '') {
-        return [t('No bank account or IBAN in their employee record.')];
+        $out[] = t('No bank account or IBAN in their employee record.');
     }
-    return [];
+    if ($calc['net'] > 0 && company_country() === 'AE' && (trim($hr['labour_id'] ?? '') === '' || trim($hr['bank_routing'] ?? '') === '')) {
+        $out[] = t('No MOHRE person ID or bank routing code in their employee record: they cannot be in the WPS file.');
+    }
+    return $out;
 }
 
 function generic_payslip_ids(array $hr, array $calc): array
 {
-    return [
+    $ids = [
         [t('Tax number'), trim($hr['tax_id'] ?? '')],
         [t('National ID'), trim($hr['national_id'] ?? '')],
     ];
+    if (company_country() === 'AE') {
+        $ids[] = [t('MOHRE person ID'), trim($hr['labour_id'] ?? '')];
+    }
+    return $ids;
 }
 
 /** The account shown (masked) on a payslip: the IBAN, or else the account number. */
@@ -263,17 +293,28 @@ function generic_payslip_account(array $hr): string
 
 function generic_bank_columns(array $hr): array
 {
-    return [
+    $cols = [
         [t('IBAN'), strtoupper(preg_replace('/\s+/', '', (string)($hr['bank_iban'] ?? '')))],
         [t('Account number'), trim($hr['bank_account'] ?? '')],
         [t('SWIFT / BIC'), strtoupper(trim($hr['bank_swift'] ?? ''))],
     ];
+    if (company_country() === 'AE') {
+        $cols[] = [t('Bank routing code'), trim($hr['bank_routing'] ?? '')];
+    }
+    return $cols;
 }
 
-/** Contributions sheet on a payroll run, once the company has contributions. */
+/** Contributions sheet on a payroll run, once the company has contributions; the WPS file in the UAE; the gratuity provision in the Gulf. */
 function generic_exports(): array
 {
-    return generic_rules()['items'] ? ['contributions' => t('Contributions and tax (Excel)')] : [];
+    $out = generic_rules()['items'] ? ['contributions' => t('Contributions and tax (Excel)')] : [];
+    if (company_country() === 'AE') {
+        $out['wps'] = t('WPS salary file (SIF)');
+    }
+    if (gratuity_on()) {
+        $out['gratuity'] = t('End-of-service gratuity provision (Excel)');
+    }
+    return $out;
 }
 
 /**
@@ -316,7 +357,7 @@ function generic_rules_form(array $rules): array
             'employee' => $n($it['employee'] ?? 0), 'employer' => $n($it['employer'] ?? 0), 'ceiling' => (float)($it['ceiling'] ?? 0) > 0 ? $n($it['ceiling']) : '',
             'table' => implode("\n", array_map(fn($b) => $n($b[0]) . ' ' . $n($b[1]) . ' ' . $n($b[2]), (array)($it['table'] ?? []))),
             'min_wage' => (float)($it['min_wage'] ?? 0) > 0 ? $n($it['min_wage']) : '', 'max_wage' => (float)($it['max_wage'] ?? 0) > 0 ? $n($it['max_wage']) : '',
-            'tax_relief' => !empty($it['tax_relief']) ? '1' : '',
+            'tax_relief' => !empty($it['tax_relief']) ? '1' : '', 'applies' => (string)($it['applies'] ?? 'all'),
         ];
     }
     $tax = $rules['tax'];
@@ -364,7 +405,8 @@ function generic_rules_from_post(array $post): array
         }
         $it = ['code' => $code, 'name' => $name, 'base' => $base, 'components' => $base === 'components' ? $comps : [],
             'mode' => ($row['mode'] ?? '') === 'table' ? 'table' : 'percent',
-            'min_wage' => $num($row['min_wage'] ?? 0), 'max_wage' => $num($row['max_wage'] ?? 0), 'tax_relief' => !empty($row['tax_relief'])];
+            'min_wage' => $num($row['min_wage'] ?? 0), 'max_wage' => $num($row['max_wage'] ?? 0), 'tax_relief' => !empty($row['tax_relief']),
+            'applies' => array_key_exists((string)($row['applies'] ?? ''), generic_applies()) ? (string)$row['applies'] : 'all'];
         if ($it['mode'] === 'table') {
             $bands = [];
             foreach (preg_split('/\r?\n/', trim((string)($row['table'] ?? ''))) as $line) {

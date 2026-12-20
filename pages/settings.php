@@ -174,6 +174,14 @@ if (is_post()) {
                 ];
             } elseif (!$india && $oldCountry !== 'IN') {
                 $vals['org_tax_id'] = $up('org_tax_id', 40);
+                if ($oldCountry === 'AE' && $country === 'AE') {
+                    $vals['wps_employer_id'] = $up('wps_employer_id', 13);
+                    $vals['wps_bank_routing'] = $up('wps_bank_routing', 9);
+                }
+                if (gratuity_on() && $country === $oldCountry) {
+                    $earn = array_column(array_filter(salary_components(), fn($x) => $x['kind'] === 'earning'), 'code');
+                    $vals['gratuity_components'] = implode(',', array_values(array_intersect(array_map('strval', (array)($_POST['gratuity_components'] ?? [])), $earn)));
+                }
             }
             $errors = [];
             if (($vals['org_pan'] ?? '') !== '' && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/', $vals['org_pan'])) {
@@ -187,6 +195,12 @@ if (is_post()) {
             }
             if (($vals['org_esi_code'] ?? '') !== '' && !preg_match('/^[0-9]{17}$/', $vals['org_esi_code'])) {
                 $errors[] = t('ESI employer code must be 17 digits.');
+            }
+            if (($vals['wps_employer_id'] ?? '') !== '' && !preg_match('/^[0-9]{13}$/', $vals['wps_employer_id'])) {
+                $errors[] = t('MOHRE employer ID must be 13 digits.');
+            }
+            if (($vals['wps_bank_routing'] ?? '') !== '' && !preg_match('/^[0-9]{9}$/', $vals['wps_bank_routing'])) {
+                $errors[] = t('Bank routing code must be 9 digits.');
             }
             if (!$errors && !empty($_FILES['org_logo']['name'])) {
                 [$logo, $err] = save_org_logo($_FILES['org_logo']);

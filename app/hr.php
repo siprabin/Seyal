@@ -45,13 +45,23 @@ function hr_fields(bool $all = false): array
     if ($all) {
         return $fields;
     }
-    $india = company_country() === 'IN';
-    $fields = array_filter($fields, fn($f) => !isset($f['country']) || ($f['country'] === 'IN') === $india);
+    $country = company_country();
+    $india = $country === 'IN';
+    // 'country': 'IN' (India only), 'intl' (every other country) or a list of countries.
+    $fields = array_filter($fields, fn($f) => !isset($f['country'])
+        || (is_array($f['country']) ? in_array($country, $f['country'], true) : ($f['country'] === 'IN') === $india));
     if (!$india) {
         // Account numbers outside India can have letters and run longer; the IBAN may be all there is.
         $fields['bank_account'] = ['max' => 34, 'required' => false, 'check' => 'account_intl'] + $fields['bank_account'];
     }
     return $fields;
+}
+
+/** Why someone left (Saudi end-of-service gratuity is reduced on resignation). */
+function hr_exit_reasons(): array
+{
+    return ['resigned' => t('Resigned'), 'terminated' => t('Ended by the company'), 'contract_end' => t('Contract ended'),
+        'retired' => t('Retired'), 'other' => t('Other')];
 }
 
 /** Every employee field, for all countries (see hr_fields()). */
@@ -89,6 +99,7 @@ function hr_field_list(): array
         'uan'             => ['group' => 'ids', 'label' => t('UAN (PF)'), 'max' => 12, 'sensitive' => true, 'check' => 'uan', 'country' => 'IN'],
         'pf_number'       => ['group' => 'ids', 'label' => t('PF number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'IN'],
         'esic_number'     => ['group' => 'ids', 'label' => t('ESIC number'), 'max' => 17, 'sensitive' => true, 'check' => 'digits', 'country' => 'IN'],
+        'labour_id'       => ['group' => 'ids', 'label' => t('MOHRE person ID (labour card)'), 'max' => 14, 'sensitive' => true, 'check' => 'mohre', 'country' => ['AE']],
         'national_id'     => ['group' => 'ids', 'label' => t('National ID number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'intl'],
         'tax_id'          => ['group' => 'ids', 'label' => t('Tax number'), 'max' => 30, 'sensitive' => true, 'check' => 'code', 'country' => 'intl'],
         'passport_number' => ['group' => 'ids', 'label' => t('Passport number'), 'max' => 12, 'sensitive' => true, 'check' => 'code'],
@@ -101,6 +112,7 @@ function hr_field_list(): array
         'bank_ifsc'    => ['group' => 'bank', 'label' => t('IFSC code'), 'max' => 11, 'required' => true, 'check' => 'ifsc', 'country' => 'IN'],
         'bank_iban'    => ['group' => 'bank', 'label' => t('IBAN'), 'max' => 42, 'sensitive' => true, 'check' => 'iban', 'country' => 'intl'],
         'bank_swift'   => ['group' => 'bank', 'label' => t('SWIFT / BIC'), 'max' => 11, 'check' => 'swift', 'country' => 'intl'],
+        'bank_routing' => ['group' => 'bank', 'label' => t('Bank routing code (WPS)'), 'max' => 9, 'check' => 'routing', 'country' => ['AE']],
         'bank_branch'  => ['group' => 'bank', 'label' => t('Branch'), 'max' => 100],
 
         'qualification'    => ['group' => 'education', 'label' => t('Highest qualification'), 'max' => 100],
@@ -122,10 +134,13 @@ function hr_field_list(): array
         'probation_end'   => ['group' => 'employment', 'label' => t('Probation end date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
         'confirmation_date' => ['group' => 'employment', 'label' => t('Confirmation date'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
         'exit_date'       => ['group' => 'employment', 'label' => t('Last working day'), 'type' => 'date', 'hr_only' => true, 'plain' => true],
+        'exit_reason'     => ['group' => 'employment', 'label' => t('Reason for leaving'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => hr_exit_reasons()],
         'pt_state'        => ['group' => 'employment', 'label' => t('Professional tax state'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => pt_states(), 'country' => 'IN'],
         'on_payroll'      => ['group' => 'employment', 'label' => t('Paid through payroll'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')]],
         'pf_applicable'   => ['group' => 'employment', 'label' => t('PF applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')], 'country' => 'IN'],
         'esi_applicable'  => ['group' => 'employment', 'label' => t('ESI applies'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')], 'country' => 'IN'],
+        // Contributions set up for nationals only (e.g. UAE pension, Saudi GOSI annuities) follow this.
+        'is_national'     => ['group' => 'employment', 'label' => t('National of the company\'s country'), 'type' => 'select', 'hr_only' => true, 'plain' => true, 'options' => ['1' => t('Yes'), '0' => t('No')], 'country' => 'intl'],
 
         'hr_notes' => ['group' => 'hr', 'label' => t('HR notes'), 'type' => 'textarea', 'max' => 1000, 'hr_only' => true, 'private' => true, 'col' => 12],
     ];
@@ -500,6 +515,10 @@ function hr_clean(string $key, array $f, string $v): array
             return iban_valid($compact) ? [$compact, null] : ['', t('This IBAN is not valid. Please check it.')];
         case 'swift':
             return preg_match('/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/', $compact) ? [$compact, null] : ['', t('SWIFT / BIC must be 8 or 11 letters or digits, like NBADAEAA.')];
+        case 'mohre':
+            return preg_match('/^[0-9]{14}$/', $compact) ? [$compact, null] : ['', t('MOHRE person ID must be 14 digits.')];
+        case 'routing':
+            return preg_match('/^[0-9]{9}$/', $compact) ? [$compact, null] : ['', t('Bank routing code must be 9 digits.')];
         case 'digits':
             return preg_match('/^[0-9]{6,17}$/', $compact) ? [$compact, null] : ['', t(':field: please enter a valid value.', ['field' => $label])];
         case 'empcode':

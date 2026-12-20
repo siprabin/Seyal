@@ -368,6 +368,30 @@ document.addEventListener('DOMContentLoaded', function () {
             <input class="form-control font-monospace text-uppercase" id="org_tax_id" name="org_tax_id" maxlength="40" value="<?= e(setting('org_tax_id', '')) ?>">
             <div class="form-text"><?= e(t('Shown on payslips.')) ?></div>
           </div>
+          <?php if (company_country() === 'AE'): ?>
+          <div class="col-md-6">
+            <label class="form-label" for="wps_employer_id"><?= e(t('MOHRE employer ID (WPS)')) ?></label>
+            <input class="form-control font-monospace" id="wps_employer_id" name="wps_employer_id" maxlength="13" inputmode="numeric" placeholder="1234567890123" value="<?= e(setting('wps_employer_id', '')) ?>">
+            <div class="form-text"><?= e(t('13 digits, from the Ministry of Human Resources. Used in the WPS salary file.')) ?></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="wps_bank_routing"><?= e(t('Employer\'s bank routing code (WPS)')) ?></label>
+            <input class="form-control font-monospace" id="wps_bank_routing" name="wps_bank_routing" maxlength="9" inputmode="numeric" placeholder="123456789" value="<?= e(setting('wps_bank_routing', '')) ?>">
+            <div class="form-text"><?= e(t('9 digits: the bank or exchange house that sends the salaries.')) ?></div>
+          </div>
+          <?php endif; ?>
+          <?php if (gratuity_on()): $gc = gratuity_components(); ?>
+          <div class="col-12">
+            <span class="form-label d-block"><?= e(t('End-of-service gratuity is worked out on')) ?></span>
+            <?php foreach (array_filter(salary_components(), fn($x) => $x['kind'] === 'earning') as $comp): ?>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="gc_<?= e($comp['code']) ?>" name="gratuity_components[]" value="<?= e($comp['code']) ?>"<?= checked(in_array($comp['code'], $gc, true)) ?>>
+                <label class="form-check-label" for="gc_<?= e($comp['code']) ?>"><?= e($comp['name']) ?></label>
+              </div>
+            <?php endforeach; ?>
+            <div class="form-text"><?= e(company_country() === 'SA' ? t('Usually basic pay and housing allowance.') : t('Usually basic pay only.')) ?></div>
+          </div>
+          <?php endif; ?>
         <?php else: ?>
         <?php foreach ([
             'org_pan'      => [t('Company PAN'), 'ABCDE1234F', 10],

@@ -12,18 +12,20 @@ $view = $sel ? generic_rules($sel['effective_from']) : $rules;
 $num = fn($v) => rtrim(rtrim(number_format((float)$v, 3, '.', ''), '0'), '.');
 $earnings = array_filter(salary_components(), fn($c) => $c['kind'] === 'earning');
 $compNames = array_column($earnings, 'name', 'code');
-$form = generic_rules_form($rules);
+$template = gulf_rule_template();   // ready-made rules for the country (UAE, Saudi Arabia), or null
+$useTemplate = $template && input('template');
+$form = generic_rules_form($useTemplate ? $template[1] : $rules);
 $oldItems = old('items', null);
 $items = is_array($oldItems) ? array_values(array_filter($oldItems, 'is_array')) : $form['items'];
 $tax = is_array(old('tax', null)) ? old('tax') + ['enabled' => '', 'name' => '', 'method' => 'year', 'allowance' => '', 'slabs' => ''] : $form['tax'];
 if (!$items && !is_array($oldItems)) {
-    $items = [['code' => '', 'name' => '', 'base' => 'gross', 'components' => [], 'mode' => 'percent', 'employee' => '', 'employer' => '', 'ceiling' => '', 'table' => '', 'min_wage' => '', 'max_wage' => '', 'tax_relief' => '']];
+    $items = [['code' => '', 'name' => '', 'base' => 'gross', 'components' => [], 'mode' => 'percent', 'employee' => '', 'employer' => '', 'ceiling' => '', 'table' => '', 'min_wage' => '', 'max_wage' => '', 'tax_relief' => '', 'applies' => 'all']];
 }
 $sym = currency_symbol();
 
 /** One contribution's fields; $i is the row number (or __N__ in the template). */
 $box = function (string $i, array $r) use ($earnings) {
-    $r += ['code' => '', 'name' => '', 'base' => 'gross', 'components' => [], 'mode' => 'percent', 'employee' => '', 'employer' => '', 'ceiling' => '', 'table' => '', 'min_wage' => '', 'max_wage' => '', 'tax_relief' => ''];
+    $r += ['code' => '', 'name' => '', 'base' => 'gross', 'components' => [], 'mode' => 'percent', 'employee' => '', 'employer' => '', 'ceiling' => '', 'table' => '', 'min_wage' => '', 'max_wage' => '', 'tax_relief' => '', 'applies' => 'all'];
     $n = fn(string $k) => 'items[' . $i . '][' . $k . ']';
     $id = fn(string $k) => 'item_' . $i . '_' . $k;
     $table = $r['mode'] === 'table';
@@ -55,6 +57,10 @@ $box = function (string $i, array $r) use ($earnings) {
         <div class="col-md-6" data-rule-table<?= $table ? '' : ' hidden' ?>><label class="form-label small mb-1" for="<?= $id('table') ?>"><?= e(t('Bands: monthly wage from, employee amount, employer amount')) ?></label><textarea class="form-control form-control-sm font-monospace" rows="3" id="<?= $id('table') ?>" name="<?= $n('table') ?>" placeholder="0 100 150&#10;20000 500 750"><?= e((string)$r['table']) ?></textarea></div>
         <div class="col-6 col-md-2"><label class="form-label small mb-1" for="<?= $id('min_wage') ?>"><?= e(t('Due from a wage of')) ?></label><input type="number" step="any" min="0" class="form-control form-control-sm" id="<?= $id('min_wage') ?>" name="<?= $n('min_wage') ?>" value="<?= e((string)$r['min_wage']) ?>" placeholder="<?= e(t('Any')) ?>"></div>
         <div class="col-6 col-md-2"><label class="form-label small mb-1" for="<?= $id('max_wage') ?>"><?= e(t('Due up to a wage of')) ?></label><input type="number" step="any" min="0" class="form-control form-control-sm" id="<?= $id('max_wage') ?>" name="<?= $n('max_wage') ?>" value="<?= e((string)$r['max_wage']) ?>" placeholder="<?= e(t('Any')) ?>"></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1" for="<?= $id('applies') ?>"><?= e(t('Applies to')) ?></label>
+          <select class="form-select form-select-sm" id="<?= $id('applies') ?>" name="<?= $n('applies') ?>">
+            <?php foreach (generic_applies() as $k => $l): ?><option value="<?= $k ?>"<?= selected((string)$r['applies'], $k) ?>><?= e($l) ?></option><?php endforeach; ?>
+          </select></div>
         <div class="col-md-2"><div class="form-check small mb-1"><input class="form-check-input" type="checkbox" id="<?= $id('tax_relief') ?>" name="<?= $n('tax_relief') ?>" value="1"<?= checked((string)$r['tax_relief'] === '1') ?>><label class="form-check-label" for="<?= $id('tax_relief') ?>"><?= e(t('Employee part is free of income tax')) ?></label></div></div>
       </div>
     </div>
@@ -64,14 +70,19 @@ $box = function (string $i, array $r) use ($earnings) {
 <div class="mb-2 small"><a href="<?= e(url('payroll')) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(t('Payroll')) ?></a></div>
 <div class="page-head">
   <h1><?= e(t('Statutory rules')) ?></h1>
-  <?php if ($manage && !$adding): ?><div class="actions"><a class="btn btn-primary" href="<?= e(url('payroll', ['a' => 'rules', 'new' => 1])) ?>"><i class="bi bi-plus-lg"></i> <?= e(t('New version')) ?></a></div><?php endif; ?>
+  <?php if ($manage && !$adding): ?><div class="actions">
+    <?php if ($template && !$versions): ?><a class="btn btn-outline-primary" href="<?= e(url('payroll', ['a' => 'rules', 'new' => 1, 'template' => 1])) ?>"><i class="bi bi-magic"></i> <?= e(t('Start from :name', ['name' => $template[0]])) ?></a><?php endif; ?>
+    <a class="btn btn-primary" href="<?= e(url('payroll', ['a' => 'rules', 'new' => 1])) ?>"><i class="bi bi-plus-lg"></i> <?= e(t('New version')) ?></a></div><?php endif; ?>
 </div>
 <p class="text-muted small"><?= e(t('Your country\'s contributions, deductions and income tax, by the date they start. A payroll uses the version in force on the last day of its month; salary estimates use today\'s. Check them with your accountant before the first payroll and whenever the law changes.')) ?></p>
 
 <?php if ($adding && $manage): ?>
 <form method="post" action="<?= e(url('payroll', ['a' => 'rules'])) ?>" class="card mb-3" data-rules-form>
   <?= csrf_field() ?>
-  <div class="card-header fw-semibold"><?= e(t('New version')) ?> <span class="small text-muted fw-normal"><?= e(t('Filled in from the rules in force today: change what is new.')) ?></span></div>
+  <div class="card-header fw-semibold d-flex flex-wrap gap-2 align-items-center"><span><?= e(t('New version')) ?> <span class="small text-muted fw-normal"><?= e($useTemplate
+      ? t('Filled in from :name. Check every rate with your accountant before saving.', ['name' => $template[0]])
+      : t('Filled in from the rules in force today: change what is new.')) ?></span></span>
+    <?php if ($template && !$useTemplate && !is_array($oldItems)): ?><a class="btn btn-sm btn-outline-primary ms-auto fw-normal" href="<?= e(url('payroll', ['a' => 'rules', 'new' => 1, 'template' => 1])) ?>"><i class="bi bi-magic"></i> <?= e(t('Start from :name', ['name' => $template[0]])) ?></a><?php endif; ?></div>
   <div class="card-body">
     <div class="row g-3 mb-4">
       <div class="col-sm-4">
@@ -181,6 +192,7 @@ $box = function (string $i, array $r) use ($earnings) {
             <?php endif; ?>
             <?php if ((float)($it['min_wage'] ?? 0) > 0 || (float)($it['max_wage'] ?? 0) > 0): ?><div class="text-muted"><?= e(t('Due for a monthly wage of :from to :to', ['from' => (float)($it['min_wage'] ?? 0) > 0 ? fmt_money((float)$it['min_wage']) : fmt_money(0), 'to' => (float)($it['max_wage'] ?? 0) > 0 ? fmt_money((float)$it['max_wage']) : t('any amount')])) ?></div><?php endif; ?>
             <?php if (!empty($it['tax_relief'])): ?><div class="text-muted"><?= e(t('Employee part is free of income tax')) ?></div><?php endif; ?>
+            <?php if (($it['applies'] ?? 'all') !== 'all'): ?><div class="text-muted"><?= e(generic_applies()[$it['applies']] ?? '') ?></div><?php endif; ?>
           </li>
         <?php endforeach; ?>
         <?php if (!$view['items']): ?><li class="list-group-item text-muted"><?= e(t('No contributions or deductions.')) ?></li><?php endif; ?>

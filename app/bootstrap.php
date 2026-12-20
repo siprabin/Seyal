@@ -56,6 +56,7 @@ require APP_ROOT . '/app/leave.php';
 require APP_ROOT . '/app/country.php';
 require APP_ROOT . '/app/countries/in.php';
 require APP_ROOT . '/app/countries/generic.php';
+require APP_ROOT . '/app/countries/gulf.php';
 require APP_ROOT . '/app/salary.php';
 require APP_ROOT . '/app/offer.php';
 require APP_ROOT . '/app/payroll.php';

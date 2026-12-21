@@ -174,6 +174,7 @@ if (is_post()) {
                 ];
             } elseif (!$india && $oldCountry !== 'IN') {
                 $vals['org_tax_id'] = $up('org_tax_id', 40);
+                $vals['payroll_provider'] = input('payroll_provider') === '1' ? '1' : '0';
                 if ($oldCountry === 'AE' && $country === 'AE') {
                     $vals['wps_employer_id'] = $up('wps_employer_id', 13);
                     $vals['wps_bank_routing'] = $up('wps_bank_routing', 9);

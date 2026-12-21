@@ -145,3 +145,111 @@ function maybe_export(string $base, string $title, string $subtitle, array $head
             export_print($title, $subtitle, $headers, $rows, $numericCols);
     }
 }
+
+/* ---------- Reading uploaded sheets ---------- */
+
+/**
+ * The rows of an uploaded CSV or Excel (.xlsx) file, each a list of cell texts (empty rows left out).
+ * CSV: comma, semicolon or tab separated, UTF-8 (with or without BOM) or Windows-1252. Excel: the first sheet.
+ * Null when the file cannot be read.
+ */
+function import_rows(string $path, string $name): ?array
+{
+    $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+    $rows = $ext === 'xlsx' ? import_xlsx_rows($path) : ($ext === 'csv' || $ext === 'txt' ? import_csv_rows($path) : null);
+    if ($rows === null) {
+        return null;
+    }
+    return array_values(array_filter($rows, fn($r) => implode('', array_map('trim', $r)) !== ''));
+}
+
+function import_csv_rows(string $path): ?array
+{
+    $text = @file_get_contents($path);
+    if ($text === false) {
+        return null;
+    }
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+    if (!mb_check_encoding($text, 'UTF-8')) {
+        $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
+    }
+    $first = strtok($text, "\n");
+    $counts = [';' => substr_count((string)$first, ';'), ',' => substr_count((string)$first, ','), "\t" => substr_count((string)$first, "\t")];
+    arsort($counts);
+    $sep = (string)array_key_first($counts);
+    $fh = fopen('php://temp', 'r+');
+    fwrite($fh, $text);
+    rewind($fh);
+    $rows = [];
+    while (($r = fgetcsv($fh, 0, $sep, '"', '')) !== false) {
+        $rows[] = array_map(fn($c) => (string)$c, $r);
+    }
+    fclose($fh);
+    return $rows;
+}
+
+function import_xlsx_rows(string $path): ?array
+{
+    if (!class_exists('ZipArchive')) {
+        return null;
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) {
+        return null;
+    }
+    $strings = [];
+    $ss = $zip->getFromName('xl/sharedStrings.xml');
+    if ($ss !== false && ($x = @simplexml_load_string($ss))) {
+        foreach ($x->si as $si) {
+            $t = (string)$si->t;
+            foreach ($si->r as $run) {
+                $t .= (string)$run->t;
+            }
+            $strings[] = $t;
+        }
+    }
+    // The first sheet in the workbook, through its relationship (usually xl/worksheets/sheet1.xml).
+    $sheetPath = 'xl/worksheets/sheet1.xml';
+    $wb = $zip->getFromName('xl/workbook.xml');
+    $rels = $zip->getFromName('xl/_rels/workbook.xml.rels');
+    if ($wb !== false && $rels !== false && ($w = @simplexml_load_string($wb)) && ($rl = @simplexml_load_string($rels)) && isset($w->sheets->sheet[0])) {
+        $rid = (string)$w->sheets->sheet[0]->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+        foreach ($rl->Relationship as $rel) {
+            if ((string)$rel['Id'] === $rid) {
+                $target = ltrim((string)$rel['Target'], '/');
+                $sheetPath = str_starts_with($target, 'xl/') ? $target : 'xl/' . $target;
+            }
+        }
+    }
+    $xml = $zip->getFromName($sheetPath);
+    $zip->close();
+    if ($xml === false || !($s = @simplexml_load_string($xml))) {
+        return null;
+    }
+    $rows = [];
+    foreach ($s->sheetData->row as $row) {
+        $cells = [];
+        foreach ($row->c as $c) {
+            $ref = preg_replace('/\d+/', '', (string)$c['r']);
+            $col = 0;
+            foreach (str_split($ref) as $ch) {
+                $col = $col * 26 + (ord($ch) - 64);
+            }
+            $type = (string)$c['t'];
+            $v = match ($type) {
+                's' => $strings[(int)$c->v] ?? '',
+                'inlineStr' => (string)$c->is->t,
+                'b' => (string)$c->v === '1' ? 'TRUE' : 'FALSE',
+                default => (string)$c->v,
+            };
+            $cells[max(0, $col - 1)] = $v;
+        }
+        $max = $cells ? max(array_keys($cells)) : -1;
+        $line = [];
+        for ($i = 0; $i <= $max; $i++) {
+            $line[] = $cells[$i] ?? '';
+        }
+        $rows[] = $line;
+    }
+    return $rows;
+}

@@ -322,6 +322,24 @@ $tabLabels = array_intersect_key($tabLabels, array_flip($tabs));
       </div>
     </div>
   </div>
+<?php if (!$india): $byProvider = setting('payroll_provider', '0') === '1'; ?>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calculator"></i> <?= e(t('Who works out pay')) ?></div>
+      <div class="card-body">
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="payroll_provider" id="pp0" value="0"<?= checked(!$byProvider) ?>>
+          <label class="form-check-label" for="pp0"><?= e(t('Seyal, with the statutory rules you set up')) ?></label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="payroll_provider" id="pp1" value="1"<?= checked($byProvider) ?>>
+          <label class="form-check-label" for="pp1"><?= e(t('Our payroll provider or accountant')) ?></label>
+        </div>
+        <div class="form-text"><?= e(t('With a provider, each payroll run exports their inputs (days, salaries, adjustments) and imports their results (net pay, income tax, contributions). Payslips then show the provider\'s figures.')) ?></div>
+      </div>
+    </div>
+  </div>
+<?php endif; ?>
 <?php if (!$locked): ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

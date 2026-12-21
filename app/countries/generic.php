@@ -314,6 +314,10 @@ function generic_exports(): array
     if (gratuity_on()) {
         $out['gratuity'] = t('End-of-service gratuity provision (Excel)');
     }
+    if (payroll_by_provider()) {
+        $out['inputs'] = t('Inputs for the payroll provider (Excel)');
+        $out['results_template'] = t('Results template for the provider (Excel)');
+    }
     return $out;
 }
 

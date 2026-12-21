@@ -238,6 +238,17 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
 <p>Payslips, the register, statements and the <strong>Contributions and tax</strong> export show each line by its name. Every payslip keeps the lines it was worked out with, so changing the rules later never changes a locked month. Check the rates with your accountant before the first payroll.</p>
 <p>Each contribution also has <strong>Applies to</strong>: <em>Everyone</em>, <em>Nationals only</em> or <em>Everyone but nationals</em>. Whether someone is a national is set on their employee record (<em>National of the company's country</em>, under Employment); not set counts as not a national.</p>
 
+<h3 class="h6 mt-3" id="provider">Pay worked out by a payroll provider</h3>
+<p>In many countries (much of Europe, for example) an outside payroll provider or accountant works out income tax and social contributions. Outside India, choose <strong>Our payroll provider or accountant</strong> under <em>Settings → HR &amp; Payroll → Who works out pay</em>. Seyal still keeps attendance, salaries and adjustments; each month:</p>
+<ol>
+  <li>Work out the payroll as usual and add any adjustments. The figures are Seyal's estimate until the provider's results come in.</li>
+  <li>On the payroll, click <strong>Inputs</strong> and send the file to the provider: each person's employee ID, IDs and IBAN, joining and leaving dates, what changed this month, paid and unpaid days, monthly salary, this month's amount for each component and the adjustments.</li>
+  <li>The provider sends back their results. <strong>Results template</strong> gives them a sheet to fill in; any CSV or Excel file works if it has an <em>Employee ID</em> and a <em>Net pay</em> column, and it may also have <em>Gross pay</em>, <em>Income tax</em>, <em>Employee contributions</em> and <em>Employer contributions</em>. Amounts can be written either 1,234.56 or 1.234,56.</li>
+  <li>Choose the file and click <strong>Import results</strong>. Each person's payroll page, payslip and the register then show the provider's figures; whatever they took off that is not tax or contributions shows as <em>Other deductions (provider)</em>, so everything adds up to their net pay.</li>
+  <li>Approve and lock as usual. A payroll cannot be approved until everyone in it has results.</li>
+</ol>
+<p>Results are kept when the payroll is worked out again. If someone's days, salary or adjustments change afterwards, their results are dropped and the payroll page asks you to send the inputs again. Everyone needs an employee ID for their results to be matched.</p>
+
 <h3 class="h6 mt-3" id="gulf">UAE and Saudi Arabia</h3>
 <ul>
   <li><strong>Ready-made rules.</strong> On <em>Statutory rules</em>, <strong>Start from…</strong> fills a new version with the usual contributions: in the UAE, pension (GPSSA) for UAE nationals, 11% employee and 12.5% employer; in Saudi Arabia, GOSI on basic pay and housing up to 45,000 a month: annuities 9% + 9% and unemployment insurance (SANED) 0.75% + 0.75% for Saudis, and occupational hazards 2% employer for everyone. Neither country has income tax on salaries. Rates change (for example for new GOSI entrants), so check every rate before saving.</li>

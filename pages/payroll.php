@@ -86,7 +86,7 @@ switch ($action) {
         render('payroll/run', [
             'pageTitle' => t('Payroll') . ' — ' . payroll_month_label($run['month']), 'run' => $run, 'items' => $items,
             'totals' => payroll_totals($items), 'prevTotals' => $prevTotals, 'prevNet' => $prevNet, 'missing' => $missing,
-            'attendanceLocked' => attendance_locked($run['month'] . '-01'),
+            'attendanceLocked' => attendance_locked($run['month'] . '-01'), 'expensesWaiting' => expense_waiting_for_run($run),
         ]);
         break;
 
@@ -266,6 +266,7 @@ switch ($action) {
                 abort(403);
             }
             update('payroll_runs', ['status' => 'locked', 'locked_by' => uid(), 'locked_at' => now()], ['id' => $run['id']]);
+            expense_paid_by_run($run);
             audit('payroll', (int)$run['id'], $label, 'lock');
             flash('success', t('Payroll for :month is locked. Income tax for the next months counts what was paid in it.', ['month' => $label]));
         } else {

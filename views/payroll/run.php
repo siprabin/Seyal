@@ -82,6 +82,9 @@ $revision = (int)$run['revision'];
 <?php if ($status === 'draft' && payroll_two_person()): ?>
   <div class="alert alert-info py-2 small"><i class="bi bi-people"></i> <?= e(t('A second person must approve: someone who did not work out or change this payroll.')) ?></div>
 <?php endif; ?>
+<?php if ($expensesWaiting): ?>
+  <div class="alert alert-warning py-2 small"><i class="bi bi-receipt-cutoff"></i> <?= e(t(':n approved expense claim(s) are not in this payroll yet. Work it out again to add them.', ['n' => $expensesWaiting])) ?></div>
+<?php endif; ?>
 <?php if ($missing): ?>
   <div class="alert alert-light border py-2 small"><i class="bi bi-person-dash"></i> <?= e(t('Not in this payroll (no salary for the month): :names.', ['names' => implode(', ', array_column($missing, 'name'))])) ?>
     <?php if (salary_can_manage()): ?><a href="<?= e(url('salary', ['missing' => 1])) ?>"><?= e(t('Add salaries')) ?></a><?php endif; ?></div>

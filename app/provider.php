@@ -230,6 +230,11 @@ function provider_inputs(array $run, array $items): array
             $notes[] = ($a['kind'] === 'deduction' ? '−' : '+') . $a['label'] . ' ' . fmt_money((float)$a['amount'], false)
                 . (!empty($a['note']) ? ' (' . $a['note'] . ')' : '');
         }
+        foreach ($d['lines'] as $l) {
+            if (!empty($l['expense'])) {   // expense claims paid back: not taxed
+                $notes[] = '+' . $l['name'] . ' ' . fmt_money((float)$l['amount'], false);
+            }
+        }
         $changes = [];
         if (!empty($d['joining_date']) && $d['joining_date'] >= $from && $d['joining_date'] <= $to) {
             $changes[] = t('Joined');

@@ -17,6 +17,7 @@ $sections = [
     'hr'        => 'Your employee details (HR)',
     'onboarding' => 'Onboarding and exit checklists',
     'leave'     => 'Leave and attendance',
+    'expenses'  => 'Expense claims',
     'salary'    => 'Salaries',
     'payroll'   => 'Payroll',
     'reports'   => 'Reports and exports',
@@ -191,6 +192,14 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Attendance → Holidays</strong>: add or remove holidays for each year. Nobody is marked absent on a holiday and leave does not count it.</li>
   <li><strong>Leave → Balances</strong> lists everyone's balance; open a name to see every credit and debit, <strong>adjust a balance</strong> (opening balance, compensatory day off) or <strong>add leave</strong> that is approved at once. <strong>Leave types</strong> sets the codes, quotas, how they are given, carry forward, the monthly limit and half days. Tick <strong>Working day</strong> for a type such as work from home: it is approved like leave but the person still starts and closes the day and counts as present (a blue dot on the sheet). With <em>Only what HR adds</em> it has no balance and only the monthly limit applies.</li>
 </ul>
+<h2 id="expenses">Expense claims</h2>
+<ul>
+  <li><strong>Claiming.</strong> Under <strong>Expenses → New claim</strong>, give the date, the amount, a category and what it was for, and attach the receipt (PDF or a photo, up to 5 MB). Claim one expense at a time. The claim goes to the same person who approves your leave (the person you report to, else your department head, else HR), and you can withdraw it while it waits. Receipts are stored encrypted; opening someone else's receipt is recorded in the Audit Log.</li>
+  <li><strong>Approving.</strong> Managers see claims waiting for them under <strong>Expenses → To approve</strong> (the number on the menu), with the receipt one click away. A note is needed to reject. HR, and people who run payroll, can decide anyone's claim except their own, and see every claim under <strong>All claims</strong>, with an Excel export; managers see their team's.</li>
+  <li><strong>Payment.</strong> By default an approved claim is paid back with the next salary: when a payroll is worked out, claims approved by the end of its month are added as a line that is not taxed and does not count for contributions, and they are marked paid when the payroll is locked. A payroll shows a warning if claims were approved after it was worked out: work it out again to add them. Claims in another currency, or approved after the month ended, wait for HR or the next payroll. HR can also <strong>Mark as paid</strong> a claim paid by bank transfer or cash, or cancel an approved claim, as long as the payroll that took it is still a draft.</li>
+  <li><strong>Settings</strong> <?= $who('HR') ?> — the categories, the amount over which a receipt is needed (0: always), and whether approved claims are paid with the salary or by HR.</li>
+</ul>
+
 <h2 id="salary">Salaries <?= $who('Payroll') ?></h2>
 <p><strong>People → Salaries</strong> is for people with payroll access (HR access <em>Manage HR records and payroll</em>, set on the user's page by a Super Admin). Managers and other HR users do not see salaries. Opening a salary is recorded in the audit log; the amounts are stored encrypted and never appear in the log.</p>
 <ul>

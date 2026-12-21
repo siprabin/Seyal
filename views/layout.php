@@ -12,6 +12,7 @@ $nav = [
     ['overview', 'bi-activity', t('Project Pulse'), !$updatePending && ($hasTeam || can('projects.view_all') || can('reports.view'))],
     ['myday', 'bi-sunrise', t('My Day'), !$updatePending],
     ['leave', 'bi-airplane', t('Leave'), $leaveOn = !$updatePending && daylog_enabled_for($u), $leaveOn ? leave_waiting_count() : 0],
+    ['expenses', 'bi-receipt-cutoff', t('Expenses'), $exOn = !$updatePending && hr_ready(), $exOn ? expense_waiting_count() : 0],
     ['team', 'bi-people-fill', t('Team Day'), $hasTeam],
     ['mytasks', 'bi-check2-square', t('My Tasks'), true],
     ['chat', 'bi-chat-dots', t('Chat'), $chatOn = !$updatePending && chat_can_use(), $chatOn ? chat_menu_badge() : 0, 'chat'],

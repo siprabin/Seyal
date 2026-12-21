@@ -20,7 +20,7 @@ declare(strict_types=1);
  *   'rules' => salary_rules() for the month,
  *   'ytd' => ['taxable' => taxable pay already paid this financial year, 'tds' => income tax already deducted],
  *   'future_taxable' => taxable pay a month from now on (full month), 'months_left' => months after this one in the year,
- *   'adjustments' => [['kind' => 'earning'|'deduction', 'label', 'amount', 'taxable' => bool]],
+ *   'adjustments' => [['kind' => 'earning'|'deduction', 'label', 'amount', 'taxable' => bool, 'expense' => claim id (expense claims)]],
  *   'tds_override' => float|null,
  * ]
  * Returns lines (the month's amounts), paid/unpaid/employed days, the salary_compute() figures with income tax
@@ -66,7 +66,8 @@ function payroll_compute(array $in): array
             continue;
         }
         $adjLines[] = ['id' => 0, 'code' => 'ADJ', 'name' => (string)$a['label'], 'kind' => $a['kind'] === 'deduction' ? 'deduction' : 'earning',
-            'amount' => $amt, 'taxable' => $a['kind'] === 'earning' && !empty($a['taxable']) ? 1 : 0, 'in_pf_wage' => 0, 'in_esi_wage' => 0, 'adjustment' => true];
+            'amount' => $amt, 'taxable' => $a['kind'] === 'earning' && !empty($a['taxable']) ? 1 : 0, 'in_pf_wage' => 0, 'in_esi_wage' => 0, 'adjustment' => true]
+            + (!empty($a['expense']) ? ['expense' => (int)$a['expense']] : []);
     }
     $all = array_merge($lines, $adjLines);
 
@@ -256,11 +257,16 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
         $left = 0;   // leaving this month: no more salary this year
     }
     $ytd = payroll_ytd($uid, $month);
+    // Approved expense claims this payroll pays back: not taxed, never part of contributions.
+    $claims = !empty($keep['run_id']) ? expense_claims_for_run((int)$keep['run_id'], $uid) : [];
+    $claimLines = array_map(fn($x) => ['kind' => 'earning', 'label' => t('Expense claim: :category', ['category' => $x['category']]),
+        'amount' => (float)$x['amount'], 'taxable' => false, 'expense' => (int)$x['id']], $claims);
     $res = payroll_compute([
         'month' => $month, 'components' => $comps, 'days' => $days, 'who' => $who, 'rules' => salary_rules($to),
         'ytd' => $ytd, 'future_taxable' => $futureTaxable, 'months_left' => $left,
-        'adjustments' => $keep['adjustments'] ?? [], 'tds_override' => $keep['tds_override'] ?? null,
+        'adjustments' => array_merge($keep['adjustments'] ?? [], $claimLines), 'tds_override' => $keep['tds_override'] ?? null,
     ]);
+    $res['expenses'] = array_column($claims, 'id');
     $res['adjustments'] = $keep['adjustments'] ?? [];
     // Results imported from an outside payroll provider replace the estimate, as long as the inputs they were
     // worked out from (paid days, pay lines, adjustments) have not changed since.
@@ -328,9 +334,12 @@ function payroll_calculate(array $run): array
     foreach ($people as $p) {
         $uid = (int)$p['id'];
         $old = $existing[$uid]['d'] ?? [];
+        expense_reserve_for_run($run, [$uid]);
         [$data, $reason] = payroll_build($month, $p, $sheet[$uid]['days'] ?? [], in_array($uid, $trackedIds, true),
-            ['adjustments' => $old['adjustments'] ?? [], 'tds_override' => $old['tds_override'] ?? null, 'provider' => $old['provider'] ?? null]);
+            ['adjustments' => $old['adjustments'] ?? [], 'tds_override' => $old['tds_override'] ?? null, 'provider' => $old['provider'] ?? null, 'run_id' => (int)$run['id']]);
         if (!$data) {
+            // Not paid this month: their claims wait for a later payroll.
+            q("UPDATE expense_claims SET payroll_run_id = NULL WHERE payroll_run_id = ? AND user_id = ? AND status = 'approved'", [$run['id'], $uid]);
             $skipped[] = ['name' => $p['name'], 'reason' => $reason];
             continue;
         }
@@ -347,6 +356,7 @@ function payroll_calculate(array $run): array
     // People no longer paid this month (salary removed, dates changed) leave the run.
     foreach ($existing as $uid => $i) {
         if (!in_array($uid, $seen, true)) {
+            q("UPDATE expense_claims SET payroll_run_id = NULL WHERE payroll_run_id = ? AND user_id = ? AND status = 'approved'", [$run['id'], $uid]);
             q('DELETE FROM payroll_items WHERE id = ?', [$i['id']]);
         }
     }
@@ -358,6 +368,7 @@ function payroll_calculate(array $run): array
 function payroll_recalculate_item(array $run, array $item, array $keep): ?array
 {
     $keep += ['provider' => $item['d']['provider'] ?? null];   // kept while this person's inputs stay the same
+    $keep += ['run_id' => (int)$run['id']];   // the run's expense claims
     $p = row('SELECT u.id, u.name, e.joining_date, e.exit_date FROM users u LEFT JOIN hr_employment e ON e.user_id = u.id WHERE u.id = ?', [$item['user_id']]);
     $tracked = in_array((int)$item['user_id'], array_map('intval', array_column(attendance_month_people($run['month'], [(int)$item['user_id']]), 'id')), true);
     $sheet = $tracked ? attendance_month($run['month'], [$p]) : [];

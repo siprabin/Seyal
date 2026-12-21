@@ -43,7 +43,7 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
         <thead class="table-light"><tr><th class="ps-3"></th><th class="text-end"><?= e(t('Full month')) ?></th><th class="text-end pe-3"><?= e(t('This month')) ?></th></tr></thead>
         <tbody>
           <?php foreach ($earn as $l): ?>
-            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['provider'])): ?> <span class="badge bg-info-subtle text-info-emphasis"><?= e(t('Provider')) ?></span><?php elseif (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td>
+            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['expense'])): ?> <a href="<?= e(url('expenses', ['a' => 'view', 'id' => $l['expense']])) ?>" class="badge bg-info-subtle text-info-emphasis text-decoration-none"><i class="bi bi-receipt-cutoff"></i> <?= e(t('Claim')) ?></a><?php elseif (!empty($l['provider'])): ?> <span class="badge bg-info-subtle text-info-emphasis"><?= e(t('Provider')) ?></span><?php elseif (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td>
               <td class="text-end text-muted"><?= empty($l['adjustment']) ? $money((float)($l['full'] ?? 0)) : '' ?></td><td class="text-end pe-3"><?= $money((float)$l['amount']) ?></td></tr>
           <?php endforeach; ?>
           <tr class="fw-semibold table-group-divider"><td class="ps-3"><?= e(t('Gross pay')) ?></td><td></td><td class="text-end pe-3"><?= $money($c['gross']) ?></td></tr>

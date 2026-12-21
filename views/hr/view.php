@@ -168,6 +168,47 @@ $post = fn(string $a) => e(url('hr', ['a' => $a, 'id' => $pid]));
       </div>
     <?php endif; ?>
 
+    <?php if ($letters || $offers || ($manage && !$isSelf)): ?>
+      <div class="card mb-3" id="letters">
+        <div class="card-header d-flex align-items-center"><i class="bi bi-envelope-paper me-1"></i> <?= e(t('Letters')) ?>
+          <?php if ($manage && !$isSelf): ?><a class="btn btn-sm btn-outline-primary ms-auto py-0" href="<?= e(url('letters', ['a' => 'new', 'user_id' => $pid])) ?>"><i class="bi bi-plus-lg"></i> <?= e(t('Issue a letter')) ?></a><?php endif; ?>
+        </div>
+        <?php if ($letters || $offers): ?>
+          <ul class="list-group list-group-flush small">
+            <?php foreach ($letters as $lt): ?>
+              <li class="list-group-item">
+                <div class="d-flex align-items-center gap-2">
+                  <a href="<?= e(url('letters', ['a' => 'view', 'id' => $lt['id']])) ?>" target="_blank" rel="noopener" class="fw-semibold text-decoration-none<?= $lt['status'] === 'withdrawn' ? ' text-decoration-line-through text-muted' : '' ?>"><?= e($lt['title']) ?></a>
+                  <?php if (!$lt['shared']): ?><i class="bi bi-eye-slash text-muted" title="<?= e(t('Kept internal')) ?>"></i><?php endif; ?>
+                  <span class="text-muted ms-auto text-nowrap"><?= e(fmt_date($lt['issued_on'])) ?></span>
+                </div>
+                <div class="text-muted d-flex align-items-center gap-2"><?= e($lt['ref_no']) ?>
+                  <?php if ($lt['status'] === 'withdrawn'): ?><span class="ms-auto"><?= badge(letter_statuses(), 'withdrawn') ?></span><?php endif; ?>
+                  <?php if ($manage && !$isSelf && $lt['status'] === 'issued'): ?>
+                    <details class="ms-auto"><summary class="text-danger small"><?= e(t('Withdraw')) ?></summary>
+                      <form method="post" action="<?= e(url('letters', ['a' => 'withdraw', 'id' => $lt['id']])) ?>" class="mt-1 d-grid gap-1"><?= csrf_field() ?>
+                        <input type="text" class="form-control form-control-sm" name="reason" maxlength="255" required placeholder="<?= e(t('Why?')) ?>" aria-label="<?= e(t('Reason')) ?>">
+                        <button class="btn btn-sm btn-outline-danger"><?= e(t('Withdraw letter')) ?></button>
+                      </form>
+                    </details>
+                  <?php endif; ?>
+                </div>
+              </li>
+            <?php endforeach; ?>
+            <?php foreach ($offers as $o): ?>
+              <li class="list-group-item d-flex align-items-center gap-2">
+                <a href="<?= e(url('salary', ['a' => $isSelf ? 'my_offer' : 'offer', 'id' => $o['id']])) ?>" target="_blank" rel="noopener" class="fw-semibold text-decoration-none"><?= e(t('Offer letter')) ?></a>
+                <?= offer_badge($o) ?>
+                <span class="text-muted ms-auto text-nowrap"><?= e(fmt_date(substr($o['created_at'], 0, 10))) ?></span>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php else: ?>
+          <div class="card-body small text-muted"><?= e(t('No letters yet.')) ?></div>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+
     <?php if ($manage): ?>
       <div class="card mb-3">
         <div class="card-header"><i class="bi bi-person-check me-1"></i> <?= e(t('HR actions')) ?></div>

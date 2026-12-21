@@ -101,6 +101,10 @@ function badge(array $list, ?string $key): string
     if (!$key || !isset($list[$key])) {
         return '';
     }
+    // A list may give its own classes ('class', e.g. 'bg-info-subtle text-info-emphasis') instead of a colour.
+    if (isset($list[$key]['class'])) {
+        return '<span class="badge ' . e($list[$key]['class']) . '">' . e($list[$key]['label']) . '</span>';
+    }
     // Soft label with a colour dot; app.css turns every .badge.bg-* into the soft style.
     return '<span class="badge badge-dot bg-' . e($list[$key]['color']) . '">' . e($list[$key]['label']) . '</span>';
 }

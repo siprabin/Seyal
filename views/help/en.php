@@ -19,6 +19,7 @@ $sections = [
     'leave'     => 'Leave and attendance',
     'expenses'  => 'Expense claims',
     'loans'     => 'Loans and advances',
+    'letters'   => 'HR letters',
     'salary'    => 'Salaries',
     'payroll'   => 'Payroll',
     'reports'   => 'Reports and exports',
@@ -208,6 +209,17 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Repayment.</strong> Each payroll takes the monthly instalment from the salary as a deduction (named with what is still owed) once the loan is paid out and its first month has come; it does not change income tax. The repayment is recorded when the payroll is locked, and replaced if a corrected payroll is locked again. If someone's last working day falls in the month, everything they still owe is taken back, with a warning. A month without a payroll for them moves the plan on by a month.</li>
   <li><strong>Changes</strong> <?= $who('HR') ?> — change the monthly instalment, or choose a later first month to pause repayment; record money paid back directly; or write off the rest. Then work out any draft payroll again. A loan closes when it is repaid. <strong>All loans</strong> lists everyone's loans with what is still owed, with an Excel export.</li>
   <li><strong>Settings</strong> <?= $who('HR') ?> — whether employees can ask themselves (otherwise only HR adds loans) and the most monthly instalments. Loans are interest-free; where such a loan counts as a taxable benefit, add the benefit to the pay by hand.</li>
+</ul>
+
+<h2 id="letters">HR letters</h2>
+<ul>
+  <li><strong>My letters.</strong> Letters HR issues to you (appointment, confirmation, promotion, salary revision, transfer, experience and relieving letters, employment certificates and others) are listed under <strong>Letters</strong>, with your offer letter. Open one to print it or save it as a PDF. Your employee details page lists them too.</li>
+  <li><strong>Issuing</strong> <?= $who('HR') ?> — <strong>Letters → Issue a letter</strong> (or <em>Issue a letter</em> on the person's employee page): choose the person and the letter, fill in what it needs (for example the effective date, the new designation, the new work location or department, or the subject of a warning) and click <strong>Prepare the letter</strong>. The text is filled in from the person's details; change it for this letter if needed, then <strong>Issue letter</strong>. Each letter gets a reference number (such as HR/2027/001) and is kept exactly as issued.</li>
+  <li><strong>Options.</strong> <em>Show it to them under My letters</em> (untick to keep a letter internal), <em>Email them that it is ready</em>, and for promotion, confirmation and transfer letters, <em>update their record</em> (designation, confirmation date, or work location and department) at the same time. Experience and relieving letters use the last working day from the employee details, so set it first.</li>
+  <li><strong>Salary in letters.</strong> People with payroll access can include the salary in force on the effective date: the annual CTC in the text and, for appointment, promotion and salary revision letters, the salary breakdown below it. A salary revision letter also shows the previous CTC, so add the new salary (from its start date) before issuing it. HR users without payroll access do not see letters that include a salary.</li>
+  <li><strong>Withdraw</strong> <?= $who('HR') ?> — on the person's employee page, withdraw a letter issued by mistake, with the reason. The employee no longer sees it; HR still sees it, marked as withdrawn.</li>
+  <li><strong>Templates</strong> <?= $who('HR') ?> — <strong>Letters → Templates</strong> holds the text of every letter. Change any of them (<em>Use the default text</em> brings the original back) or add your own letter types, for example an address proof letter. Use placeholders such as <code>{first_name}</code>, <code>{designation}</code>, <code>{effective_date}</code> and <code>{ctc}</code>; a paragraph whose placeholder has no value is left out. The reference number prefix is set there too. The signatory and the company name, address and logo come from <strong>Settings → HR &amp; Payroll</strong>, as on offer letters.</li>
+  <li><strong>All letters</strong> lists every letter issued, with filters by letter, status and year, and an Excel export. Offer letters are listed there for people with payroll access.</li>
 </ul>
 
 <h2 id="salary">Salaries <?= $who('Payroll') ?></h2>

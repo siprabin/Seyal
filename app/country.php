@@ -160,6 +160,16 @@ function money_round(float $amount): float
     return round($amount, money_decimals());
 }
 
+/** An amount for a form field: plain digits, the currency's decimals without trailing zeros (5000, 12.5). */
+function money_input_value($v): string
+{
+    if ($v === '' || $v === null) {
+        return '';
+    }
+    $s = number_format((float)$v, money_decimals(), '.', '');
+    return money_decimals() > 0 ? rtrim(rtrim($s, '0'), '.') : $s;
+}
+
 /** HTML input step for amounts (1, 0.01 or 0.001). */
 function money_step(): string
 {

@@ -10,7 +10,7 @@ $adj = $d['adjustments'] ?? [];
 $presets = payroll_adjustment_presets();
 $pl = pack_call('pay_lines', $c, $rules, $d['who'] ?? []);
 $hasTax = pack_has('tax');
-$amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_format((float)$v, money_decimals(), '.', ''), '0'), '.');
+$amountValue = fn($v) => money_input_value($v);
 ?>
 <div class="mb-2 small d-flex gap-3">
   <a href="<?= e(url('payroll', ['a' => 'run', 'id' => $run['id']])) ?>" class="text-decoration-none"><i class="bi bi-arrow-left"></i> <?= e(payroll_month_label($run['month'])) ?></a>
@@ -51,7 +51,7 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
             <tr><td class="ps-3"><?= e($label) ?><?php if ($hint !== ''): ?> <span class="small text-muted"><?= e($hint) ?></span><?php endif; ?><?php if ($code === 'TDS' && $d['tds_override'] !== null): ?> <span class="badge bg-secondary-subtle text-secondary-emphasis"><?= e(t('Set by hand')) ?></span><?php endif; ?></td><td></td><td class="text-end pe-3">−<?= $money($amt) ?></td></tr>
           <?php endforeach; ?>
           <?php foreach ($ded as $l): ?>
-            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td><td></td><td class="text-end pe-3">−<?= $money((float)$l['amount']) ?></td></tr>
+            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['loan'])): ?> <a href="<?= e(url('loans', ['a' => 'view', 'id' => $l['loan']])) ?>" class="badge bg-warning-subtle text-warning-emphasis text-decoration-none"><i class="bi bi-bank"></i> <?= e(t('Loan')) ?></a><?php elseif (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td><td></td><td class="text-end pe-3">−<?= $money((float)$l['amount']) ?></td></tr>
           <?php endforeach; ?>
           <tr class="fw-bold table-success"><td class="ps-3"><?= e(t('Net pay')) ?></td><td></td><td class="text-end pe-3"><?= $money($c['net']) ?></td></tr>
           <tr class="table-light"><td colspan="3" class="ps-3 small fw-semibold text-uppercase text-muted"><?= e(t('Paid by the employer')) ?></td></tr>

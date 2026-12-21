@@ -231,8 +231,8 @@ function provider_inputs(array $run, array $items): array
                 . (!empty($a['note']) ? ' (' . $a['note'] . ')' : '');
         }
         foreach ($d['lines'] as $l) {
-            if (!empty($l['expense'])) {   // expense claims paid back: not taxed
-                $notes[] = '+' . $l['name'] . ' ' . fmt_money((float)$l['amount'], false);
+            if (!empty($l['expense']) || !empty($l['loan'])) {   // expense claims paid back (not taxed), loans repaid
+                $notes[] = ($l['kind'] === 'deduction' ? '−' : '+') . $l['name'] . ' ' . fmt_money((float)$l['amount'], false);
             }
         }
         $changes = [];

@@ -20,7 +20,7 @@ declare(strict_types=1);
  *   'rules' => salary_rules() for the month,
  *   'ytd' => ['taxable' => taxable pay already paid this financial year, 'tds' => income tax already deducted],
  *   'future_taxable' => taxable pay a month from now on (full month), 'months_left' => months after this one in the year,
- *   'adjustments' => [['kind' => 'earning'|'deduction', 'label', 'amount', 'taxable' => bool, 'expense' => claim id (expense claims)]],
+ *   'adjustments' => [['kind' => 'earning'|'deduction', 'label', 'amount', 'taxable' => bool, 'expense' => claim id, 'loan' => loan id]],
  *   'tds_override' => float|null,
  * ]
  * Returns lines (the month's amounts), paid/unpaid/employed days, the salary_compute() figures with income tax
@@ -67,7 +67,7 @@ function payroll_compute(array $in): array
         }
         $adjLines[] = ['id' => 0, 'code' => 'ADJ', 'name' => (string)$a['label'], 'kind' => $a['kind'] === 'deduction' ? 'deduction' : 'earning',
             'amount' => $amt, 'taxable' => $a['kind'] === 'earning' && !empty($a['taxable']) ? 1 : 0, 'in_pf_wage' => 0, 'in_esi_wage' => 0, 'adjustment' => true]
-            + (!empty($a['expense']) ? ['expense' => (int)$a['expense']] : []);
+            + (!empty($a['expense']) ? ['expense' => (int)$a['expense']] : []) + (!empty($a['loan']) ? ['loan' => (int)$a['loan']] : []);
     }
     $all = array_merge($lines, $adjLines);
 
@@ -261,12 +261,17 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
     $claims = !empty($keep['run_id']) ? expense_claims_for_run((int)$keep['run_id'], $uid) : [];
     $claimLines = array_map(fn($x) => ['kind' => 'earning', 'label' => t('Expense claim: :category', ['category' => $x['category']]),
         'amount' => (float)$x['amount'], 'taxable' => false, 'expense' => (int)$x['id']], $claims);
+    // Loans and salary advances taken back from this salary (everything still owed when leaving this month).
+    $leaving = !empty($person['exit_date']) && $person['exit_date'] <= $to;
+    $loans = !empty($keep['run_id']) ? loan_due_for_run(['id' => (int)$keep['run_id'], 'month' => $month], $uid, $leaving) : [];
+    $loanLines = array_map(fn($x) => ['kind' => 'deduction', 'label' => loan_line_label($x[0], $x[2]), 'amount' => $x[1], 'loan' => (int)$x[0]['id']], $loans);
     $res = payroll_compute([
         'month' => $month, 'components' => $comps, 'days' => $days, 'who' => $who, 'rules' => salary_rules($to),
         'ytd' => $ytd, 'future_taxable' => $futureTaxable, 'months_left' => $left,
-        'adjustments' => array_merge($keep['adjustments'] ?? [], $claimLines), 'tds_override' => $keep['tds_override'] ?? null,
+        'adjustments' => array_merge($keep['adjustments'] ?? [], $claimLines, $loanLines), 'tds_override' => $keep['tds_override'] ?? null,
     ]);
     $res['expenses'] = array_column($claims, 'id');
+    $res['loans'] = array_map(fn($x) => ['id' => (int)$x[0]['id'], 'amount' => $x[1], 'left' => $x[2]], $loans);
     $res['adjustments'] = $keep['adjustments'] ?? [];
     // Results imported from an outside payroll provider replace the estimate, as long as the inputs they were
     // worked out from (paid days, pay lines, adjustments) have not changed since.
@@ -292,7 +297,11 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
     $c = $res['calc'];
     $warn = pack_call('warnings', $c, hr_values($uid), $emp, salary_rules($to));
     if ($c['net'] < 0) {
-        $warn[] = t('Net pay is below zero.');
+        $warn[] = $loans ? t('Net pay is below zero: lower or pause the loan repayment (on the loan\'s page) and work it out again.') : t('Net pay is below zero.');
+    }
+    if ($leaving && $loans) {
+        $warn[] = t('Leaving this month: everything still owed on loans and advances (:amount) is taken back from this pay.',
+            ['amount' => fmt_money(array_sum(array_column($loans, 1)))]);
     }
     if (!$tracked) {
         $warn[] = t('Attendance is not tracked for them: paid for every day employed.');

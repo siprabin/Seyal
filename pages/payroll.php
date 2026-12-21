@@ -267,6 +267,7 @@ switch ($action) {
             }
             update('payroll_runs', ['status' => 'locked', 'locked_by' => uid(), 'locked_at' => now()], ['id' => $run['id']]);
             expense_paid_by_run($run);
+            loan_record_run($run);
             audit('payroll', (int)$run['id'], $label, 'lock');
             flash('success', t('Payroll for :month is locked. Income tax for the next months counts what was paid in it.', ['month' => $label]));
         } else {

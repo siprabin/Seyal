@@ -94,9 +94,9 @@ function offer_build(int $userId): array
     if (!$rev) {
         return [null, t('Add their salary first: the offer letter shows it.')];
     }
-    $b = salary_breakdown($userId, $rev);
-    $c = $b['calc'];
-    $ctcYear = (float)$rev['ctc_annual'] ?: $c['employer_cost'] * 12;
+    $sal = letter_salary_snapshot($userId, $rev);
+    $c = $sal['calc'];
+    $ctcYear = $sal['ctc_annual'];
     $validUntil = date('Y-m-d', strtotime('+' . offer_valid_days() . ' days'));
     $types = hr_fields()['employment_type']['options'] ?? [];
     $values = [
@@ -109,22 +109,13 @@ function offer_build(int $userId): array
         'company' => (string)(setting('org_legal_name', '') ?: setting('company_name', APP_NAME)),
         'valid_until' => fmt_date($validUntil),
     ];
-    $lines = [];
-    foreach ($b['lines'] as $l) {
-        if ((float)$l['amount'] != 0.0) {
-            $lines[] = ['name' => $l['name'], 'kind' => $l['kind'], 'amount' => (float)$l['amount']];
-        }
-    }
-    $keep = ['gross', 'pf_employee', 'pf_employer', 'eps', 'epf_employer', 'edli', 'pf_admin', 'esi_employee', 'esi_employer',
-        'gratuity', 'benefits', 'pt', 'tds', 'other_deductions', 'total_deductions', 'net', 'employer_cost', 'regime',
-        'custom', 'contrib_employee', 'contrib_employer', 'tax_relief', 'tax_name', 'tax_method'];
     return [[
         'letter' => offer_fill(offer_template(), $values),
         'name' => $p['name'], 'designation' => (string)$p['designation'], 'joining_date' => $joining,
         'company' => $values['company'], 'address' => (string)setting('org_address', ''),
         'signatory' => (string)setting('offer_signatory_name', ''), 'signatory_title' => (string)setting('offer_signatory_title', ''),
         'date' => today(), 'valid_until' => $validUntil, 'ctc_annual' => $ctcYear,
-        'lines' => $lines, 'calc' => array_intersect_key($c, array_flip($keep)), 'pack' => payroll_pack(),
+        'lines' => $sal['lines'], 'calc' => $c, 'pack' => $sal['pack'],
     ], null];
 }
 

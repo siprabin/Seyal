@@ -111,6 +111,9 @@ switch ($action) {
                 [$pid, hr_can_manage() ? 1 : 0]
             ),
             'employment' => hr_employment($pid),
+            // Letters: the person sees those shared with them; HR sees all (those with salary only with salary access).
+            'letters' => array_values(array_filter(letter_list($pid, $pid === uid()), fn($l) => $pid === uid() || !$l['has_salary'] || salary_can_view())),
+            'offers' => $pid === uid() || salary_can_view() ? array_values(array_filter(offer_list($pid), fn($o) => $pid !== uid() || $o['status'] !== 'withdrawn')) : [],
         ]);
         break;
 

@@ -36,6 +36,7 @@ $routes = [
     'leave'       => 'leave',
     'expenses'    => 'expenses',
     'loans'       => 'loans',
+    'letters'     => 'letters',
     'attendance'  => 'attendance',
     'salary'      => 'salary',
     'payroll'     => 'payroll',

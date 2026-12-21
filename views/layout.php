@@ -13,6 +13,8 @@ $nav = [
     ['myday', 'bi-sunrise', t('My Day'), !$updatePending],
     ['leave', 'bi-airplane', t('Leave'), $leaveOn = !$updatePending && daylog_enabled_for($u), $leaveOn ? leave_waiting_count() : 0],
     ['expenses', 'bi-receipt-cutoff', t('Expenses'), $exOn = !$updatePending && hr_ready(), $exOn ? expense_waiting_count() : 0],
+    ['loans', 'bi-bank', t('Loans'), $lnOn = !$updatePending && hr_ready() && (loan_requests_on() || loan_can_manage() || payroll_can_view()
+        || val("SELECT 1 FROM loans WHERE user_id = ? LIMIT 1", [$u['id']])), $lnOn ? loan_waiting_count() : 0],
     ['team', 'bi-people-fill', t('Team Day'), $hasTeam],
     ['mytasks', 'bi-check2-square', t('My Tasks'), true],
     ['chat', 'bi-chat-dots', t('Chat'), $chatOn = !$updatePending && chat_can_use(), $chatOn ? chat_menu_badge() : 0, 'chat'],

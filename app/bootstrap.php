@@ -62,6 +62,7 @@ require APP_ROOT . '/app/offer.php';
 require APP_ROOT . '/app/payroll.php';
 require APP_ROOT . '/app/provider.php';
 require APP_ROOT . '/app/expenses.php';
+require APP_ROOT . '/app/loans.php';
 require APP_ROOT . '/app/payslip.php';
 require APP_ROOT . '/app/chat.php';
 

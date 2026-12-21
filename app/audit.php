@@ -122,6 +122,6 @@ function audit_entity_label(string $type): string
         'employee' => 'Employee record', 'channel' => 'Chat channel', 'checklist_template' => 'Checklist template',
         'leave' => 'Leave', 'leave_type' => 'Leave type', 'attendance' => 'Attendance', 'holiday' => 'Holiday',
         'salary' => 'Salary', 'salary_component' => 'Salary component', 'offer' => 'Offer letter',
-        'payroll' => 'Payroll', 'statutory_rule' => 'Statutory rules', 'expense' => 'Expense claim',
+        'payroll' => 'Payroll', 'statutory_rule' => 'Statutory rules', 'expense' => 'Expense claim', 'loan' => 'Loan',
     ][$type] ?? $type);
 }

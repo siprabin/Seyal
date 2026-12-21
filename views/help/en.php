@@ -18,6 +18,7 @@ $sections = [
     'onboarding' => 'Onboarding and exit checklists',
     'leave'     => 'Leave and attendance',
     'expenses'  => 'Expense claims',
+    'loans'     => 'Loans and advances',
     'salary'    => 'Salaries',
     'payroll'   => 'Payroll',
     'reports'   => 'Reports and exports',
@@ -198,6 +199,15 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li><strong>Approving.</strong> Managers see claims waiting for them under <strong>Expenses → To approve</strong> (the number on the menu), with the receipt one click away. A note is needed to reject. HR, and people who run payroll, can decide anyone's claim except their own, and see every claim under <strong>All claims</strong>, with an Excel export; managers see their team's.</li>
   <li><strong>Payment.</strong> By default an approved claim is paid back with the next salary: when a payroll is worked out, claims approved by the end of its month are added as a line that is not taxed and does not count for contributions, and they are marked paid when the payroll is locked. A payroll shows a warning if claims were approved after it was worked out: work it out again to add them. Claims in another currency, or approved after the month ended, wait for HR or the next payroll. HR can also <strong>Mark as paid</strong> a claim paid by bank transfer or cash, or cancel an approved claim, as long as the payroll that took it is still a draft.</li>
   <li><strong>Settings</strong> <?= $who('HR') ?> — the categories, the amount over which a receipt is needed (0: always), and whether approved claims are paid with the salary or by HR.</li>
+</ul>
+
+<h2 id="loans">Loans and advances</h2>
+<ul>
+  <li><strong>Asking.</strong> Under <strong>Loans → Ask for a loan or advance</strong>, give the amount, what it is for and, for a loan, how many monthly instalments you would like. A <em>salary advance</em> is taken back from the next salary in one go. HR decides; your page shows what is still owed and the months still to repay.</li>
+  <li><strong>Approving</strong> <?= $who('HR') ?> — on the request, set the amount, the number of instalments and the first month of repayment, then <strong>Mark as paid out</strong> once the money is given. <strong>Add for someone</strong> adds an approved loan directly (tick <em>Already paid out today</em> if it was). The number on the menu counts requests to decide and loans to pay out. Nobody approves their own loan.</li>
+  <li><strong>Repayment.</strong> Each payroll takes the monthly instalment from the salary as a deduction (named with what is still owed) once the loan is paid out and its first month has come; it does not change income tax. The repayment is recorded when the payroll is locked, and replaced if a corrected payroll is locked again. If someone's last working day falls in the month, everything they still owe is taken back, with a warning. A month without a payroll for them moves the plan on by a month.</li>
+  <li><strong>Changes</strong> <?= $who('HR') ?> — change the monthly instalment, or choose a later first month to pause repayment; record money paid back directly; or write off the rest. Then work out any draft payroll again. A loan closes when it is repaid. <strong>All loans</strong> lists everyone's loans with what is still owed, with an Excel export.</li>
+  <li><strong>Settings</strong> <?= $who('HR') ?> — whether employees can ask themselves (otherwise only HR adds loans) and the most monthly instalments. Loans are interest-free; where such a loan counts as a taxable benefit, add the benefit to the pay by hand.</li>
 </ul>
 
 <h2 id="salary">Salaries <?= $who('Payroll') ?></h2>

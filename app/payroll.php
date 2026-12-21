@@ -262,6 +262,19 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
         'adjustments' => $keep['adjustments'] ?? [], 'tds_override' => $keep['tds_override'] ?? null,
     ]);
     $res['adjustments'] = $keep['adjustments'] ?? [];
+    // Results imported from an outside payroll provider replace the estimate, as long as the inputs they were
+    // worked out from (paid days, pay lines, adjustments) have not changed since.
+    $providerDropped = false;
+    if (!empty($keep['provider'])) {
+        $prov = $keep['provider'];
+        $sig = provider_signature($res);
+        if (($prov['signature'] ?? $sig) === $sig) {
+            $res['provider'] = ['signature' => $sig] + $prov;
+            $res = provider_apply($res, $prov);
+        } else {
+            $providerDropped = true;
+        }
+    }
     $res['ytd'] = $ytd;
     $res['months_left'] = $left;
     $res['who'] = $emp + ['regime' => $who['regime'], 'other_income' => (float)$who['other_income'], 'deductions' => (float)$who['deductions']];
@@ -285,6 +298,11 @@ function payroll_build(string $month, array $person, array $attendance, bool $tr
         $warn[] = gratuity_on()
             ? t('Leaving on :date: check the end-of-service gratuity, and add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])])
             : t('Leaving on :date: add leave encashment, notice pay or recoveries as adjustments if due.', ['date' => fmt_date($res['exit_date'])]);
+    }
+    if ($providerDropped) {
+        $warn[] = t('Pay changed after the provider\'s results were imported: send them the inputs again and import their new results.');
+    } elseif (payroll_by_provider() && empty($res['provider'])) {
+        $warn[] = t('No results from the payroll provider yet: the figures are Seyal\'s estimate.');
     }
     $res['warnings'] = $warn;
     return [$res, null];
@@ -311,7 +329,7 @@ function payroll_calculate(array $run): array
         $uid = (int)$p['id'];
         $old = $existing[$uid]['d'] ?? [];
         [$data, $reason] = payroll_build($month, $p, $sheet[$uid]['days'] ?? [], in_array($uid, $trackedIds, true),
-            ['adjustments' => $old['adjustments'] ?? [], 'tds_override' => $old['tds_override'] ?? null]);
+            ['adjustments' => $old['adjustments'] ?? [], 'tds_override' => $old['tds_override'] ?? null, 'provider' => $old['provider'] ?? null]);
         if (!$data) {
             $skipped[] = ['name' => $p['name'], 'reason' => $reason];
             continue;
@@ -339,6 +357,7 @@ function payroll_calculate(array $run): array
 /** Work out one item again (after an adjustment), from fresh salary and attendance. */
 function payroll_recalculate_item(array $run, array $item, array $keep): ?array
 {
+    $keep += ['provider' => $item['d']['provider'] ?? null];   // kept while this person's inputs stay the same
     $p = row('SELECT u.id, u.name, e.joining_date, e.exit_date FROM users u LEFT JOIN hr_employment e ON e.user_id = u.id WHERE u.id = ?', [$item['user_id']]);
     $tracked = in_array((int)$item['user_id'], array_map('intval', array_column(attendance_month_people($run['month'], [(int)$item['user_id']]), 'id')), true);
     $sheet = $tracked ? attendance_month($run['month'], [$p]) : [];

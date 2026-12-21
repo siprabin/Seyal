@@ -28,8 +28,8 @@ $revision = (int)$run['revision'];
         <?php if ($manage): ?><li><a class="dropdown-item" href="<?= e($exp('bank')) ?>" data-confirm="<?= e(t('This file has everyone\'s bank account numbers. Keep it safe.')) ?>"><i class="bi bi-bank me-2"></i><?= e(t('Bank transfer (Excel)')) ?></a></li><?php endif; ?>
         <?php if ($statExports = pack_call('exports')): ?>
           <li><hr class="dropdown-divider"></li>
-          <?php foreach ($statExports as $type => $label): if ($type === 'wps' && !$manage) { continue; } ?>
-            <li><a class="dropdown-item" href="<?= e($exp($type)) ?>"<?= $type === 'wps' ? ' data-confirm="' . e(t('This file has everyone\'s bank account numbers. Keep it safe.')) . '"' : '' ?>><i class="bi bi-<?= in_array($type, ['ecr', 'wps'], true) ? 'file-text' : 'file-earmark-spreadsheet' ?> me-2"></i><?= e($label) ?></a></li>
+          <?php foreach ($statExports as $type => $label): if (in_array($type, ['wps', 'inputs'], true) && !$manage) { continue; } ?>
+            <li><a class="dropdown-item" href="<?= e($exp($type)) ?>"<?= in_array($type, ['wps', 'inputs'], true) ? ' data-confirm="' . e(t('This file has everyone\'s bank account numbers. Keep it safe.')) . '"' : '' ?>><i class="bi bi-<?= in_array($type, ['ecr', 'wps'], true) ? 'file-text' : 'file-earmark-spreadsheet' ?> me-2"></i><?= e($label) ?></a></li>
           <?php endforeach; ?>
         <?php endif; ?>
       </ul>
@@ -85,6 +85,28 @@ $revision = (int)$run['revision'];
 <?php if ($missing): ?>
   <div class="alert alert-light border py-2 small"><i class="bi bi-person-dash"></i> <?= e(t('Not in this payroll (no salary for the month): :names.', ['names' => implode(', ', array_column($missing, 'name'))])) ?>
     <?php if (salary_can_manage()): ?><a href="<?= e(url('salary', ['missing' => 1])) ?>"><?= e(t('Add salaries')) ?></a><?php endif; ?></div>
+<?php endif; ?>
+<?php if (payroll_by_provider() && $items): $withResults = count(array_filter($items, fn($i) => !empty($i['d']['provider']))); ?>
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+      <div class="me-auto">
+        <div class="fw-semibold"><i class="bi bi-building-check"></i> <?= e(t('Payroll provider')) ?></div>
+        <div class="small <?= $withResults === count($items) ? 'text-success' : 'text-muted' ?>"><?= e(t('Results imported for :n of :total people.', ['n' => $withResults, 'total' => count($items)])) ?>
+          <?php if ($withResults < count($items) && $status === 'draft'): ?><?= e(t('Send them the inputs, then import their results before approving.')) ?><?php endif; ?></div>
+      </div>
+      <?php if ($manage): ?>
+        <a class="btn btn-outline-secondary btn-sm" href="<?= e($exp('inputs')) ?>" data-confirm="<?= e(t('This file has everyone\'s bank account numbers. Keep it safe.')) ?>"><i class="bi bi-box-arrow-up"></i> <?= e(t('Inputs')) ?></a>
+        <a class="btn btn-outline-secondary btn-sm" href="<?= e($exp('results_template')) ?>"><i class="bi bi-file-earmark-spreadsheet"></i> <?= e(t('Results template')) ?></a>
+        <?php if ($status === 'draft'): ?>
+        <form method="post" action="<?= e(url('payroll', ['a' => 'import', 'id' => $id])) ?>" enctype="multipart/form-data" class="d-flex gap-2">
+          <?= csrf_field() ?>
+          <input type="file" class="form-control form-control-sm" name="results" accept=".csv,.xlsx,.txt" required aria-label="<?= e(t('Results file')) ?>">
+          <button class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-box-arrow-in-down"></i> <?= e(t('Import results')) ?></button>
+        </form>
+        <?php endif; ?>
+      <?php endif; ?>
+    </div>
+  </div>
 <?php endif; ?>
 
 <div class="row g-3 mb-3">

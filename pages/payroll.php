@@ -101,6 +101,49 @@ switch ($action) {
         flash('success', t('Worked out again from the latest salaries and attendance.'));
         redirect($back($run));
 
+    case 'import':
+        // The payroll provider's results (CSV or Excel): net pay and, when they send them, gross, tax and contributions.
+        $manageOnly();
+        $run = $runOr404(input_int('id'));
+        if (!is_post() || $run['status'] !== 'draft' || !payroll_by_provider()) {
+            abort(403);
+        }
+        $f = $_FILES['results'] ?? null;
+        $rows = ($f && ($f['error'] ?? 1) === UPLOAD_ERR_OK && $f['size'] <= 5 * 1024 * 1024)
+            ? import_rows((string)$f['tmp_name'], (string)$f['name']) : null;
+        if (!$rows) {
+            flash('danger', t('Choose a CSV or Excel (.xlsx) file of up to 5 MB.'));
+            redirect($back($run));
+        }
+        $items = payroll_items((int)$run['id']);
+        $read = provider_read($rows, $items);
+        foreach (array_slice($read['errors'], 0, 8) as $err) {
+            flash('danger', $err);
+        }
+        $byId = [];
+        foreach ($items as $i) {
+            $byId[(int)$i['id']] = $i;
+        }
+        $file = mb_substr(basename((string)$f['name']), 0, 100);
+        foreach ($read['results'] as $itemId => $vals) {
+            $i = $byId[$itemId];
+            payroll_recalculate_item($run, $i, ['adjustments' => $i['d']['adjustments'] ?? [], 'tds_override' => null,
+                'provider' => $vals + ['file' => $file, 'imported_at' => now(), 'imported_by' => uid()]]);
+        }
+        $n = count($read['results']);
+        if ($n) {
+            audit('payroll', (int)$run['id'], payroll_month_label($run['month']), 'upload', 'Provider results ' . $file . ': ' . $n . ' people');
+            flash('success', t('Imported the provider\'s results for :n people.', ['n' => $n]));
+        }
+        if ($read['unknown']) {
+            flash('warning', t('Not in this payroll (employee ID not found): :ids.', ['ids' => implode(', ', array_slice(array_unique($read['unknown']), 0, 20))]));
+        }
+        $noCode = array_filter($items, fn($i) => trim((string)$i['employee_code']) === '');
+        if ($noCode) {
+            flash('warning', t('These people have no employee ID, so their results cannot be matched: :names.', ['names' => implode(', ', array_column($noCode, 'name'))]));
+        }
+        redirect($back($run));
+
     case 'item':
         $item = payroll_item((int)input_int('id'));
         if (!$item) {
@@ -193,6 +236,10 @@ switch ($action) {
             if ($run['status'] !== 'draft') {
                 abort(403);
             }
+            if (payroll_by_provider() && ($waiting = array_filter(payroll_items((int)$run['id']), fn($i) => empty($i['d']['provider'])))) {
+                flash('danger', t('Import the payroll provider\'s results first. Still missing: :names.', ['names' => implode(', ', array_column($waiting, 'name'))]));
+                redirect($back($run));
+            }
             if (!attendance_locked($run['month'] . '-01')) {
                 flash('danger', t('Lock the attendance for :month first (on the Attendance page), then work out the payroll again.', ['month' => $label]));
                 redirect($back($run));
@@ -244,7 +291,7 @@ switch ($action) {
             $v = hr_values($uid);
             return array_map(fn($k) => trim((string)($v[$k] ?? '')), $keys);
         };
-        if (in_array($type, ['bank', 'wps'], true)) {
+        if (in_array($type, ['bank', 'wps', 'inputs'], true)) {
             $manageOnly();
         }
         if (!in_array($type, ['register', 'bank'], true) && !isset(pack_call('exports')[$type])) {
@@ -354,6 +401,14 @@ switch ($action) {
                 }
                 export_xlsx($base . '-gratuity', t('End-of-service gratuity'), [t('Name'), t('Employee ID'), t('Date of joining'), t('Up to'),
                     t('Years of service'), t('Gratuity wage (monthly)'), t('Gratuity in full'), t('Gratuity due')], $out);
+            case 'inputs':
+                [$heads, $out] = provider_inputs($run, $items);
+                export_xlsx($base . '-inputs', t('Payroll inputs'), $heads, $out);
+            case 'results_template':
+                // Filled in by the provider and imported back: only Employee ID and Net pay are needed.
+                $out = array_map(fn($i) => [(string)$i['employee_code'], $i['name'], (float)$i['d']['calc']['gross'], '', '', '', ''], $items);
+                export_xlsx($base . '-results', t('Results'), [t('Employee ID'), t('Name'), t('Gross pay'), t('Income tax'),
+                    t('Employee contributions'), t('Employer contributions'), t('Net pay')], $out);
             case 'contributions':
                 $cols = payroll_line_columns($items);
                 $out = [];

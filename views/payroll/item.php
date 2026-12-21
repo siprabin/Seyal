@@ -25,6 +25,9 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
   <div class="actions"><?= payroll_status_badge($run['status']) ?></div>
 </div>
 
+<?php if (!empty($d['provider'])): $pv = $d['provider']; ?>
+  <div class="alert alert-info py-2 small mb-2"><i class="bi bi-building-check"></i> <?= e(t('Figures from the payroll provider (:file, imported :date). Seyal worked out the days and salary sent to them.', ['file' => (string)($pv['file'] ?? ''), 'date' => fmt_datetime((string)($pv['imported_at'] ?? ''))])) ?></div>
+<?php endif; ?>
 <?php foreach ($d['warnings'] ?? [] as $w): ?>
   <div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle"></i> <?= e($w) ?></div>
 <?php endforeach; ?>
@@ -40,7 +43,7 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
         <thead class="table-light"><tr><th class="ps-3"></th><th class="text-end"><?= e(t('Full month')) ?></th><th class="text-end pe-3"><?= e(t('This month')) ?></th></tr></thead>
         <tbody>
           <?php foreach ($earn as $l): ?>
-            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td>
+            <tr><td class="ps-3"><?= e($l['name']) ?><?php if (!empty($l['provider'])): ?> <span class="badge bg-info-subtle text-info-emphasis"><?= e(t('Provider')) ?></span><?php elseif (!empty($l['adjustment'])): ?> <span class="badge bg-primary-subtle text-primary-emphasis"><?= e(t('Adjustment')) ?></span><?php endif; ?></td>
               <td class="text-end text-muted"><?= empty($l['adjustment']) ? $money((float)($l['full'] ?? 0)) : '' ?></td><td class="text-end pe-3"><?= $money((float)$l['amount']) ?></td></tr>
           <?php endforeach; ?>
           <tr class="fw-semibold table-group-divider"><td class="ps-3"><?= e(t('Gross pay')) ?></td><td></td><td class="text-end pe-3"><?= $money($c['gross']) ?></td></tr>
@@ -92,7 +95,7 @@ $amountValue = fn($v) => $v === '' || $v === null ? '' : rtrim(rtrim(number_form
             </div>
           </div>
         <?php endforeach; ?>
-        <p class="small text-muted mb-<?= $hasTax ? '3' : '0' ?>"><?= e(pack_has('pf_esi') ? t('Adjustments are paid or recovered this month only. They do not count for PF or ESI.') : (!empty($c['custom']['employee']) || !empty($c['custom']['employer']) ? t('Adjustments are paid or recovered this month only. They do not count for contributions.') : t('Adjustments are paid or recovered this month only.'))) ?></p>
+        <p class="small text-muted mb-<?= $hasTax ? '3' : '0' ?>"><?= e(pack_has('pf_esi') ? t('Adjustments are paid or recovered this month only. They do not count for PF or ESI.') : (!payroll_by_provider() && (!empty($c['custom']['employee']) || !empty($c['custom']['employer'])) ? t('Adjustments are paid or recovered this month only. They do not count for contributions.') : t('Adjustments are paid or recovered this month only.'))) ?></p>
 
         <?php if ($hasTax): ?>
         <label class="form-label" for="tds_override"><?= e(t('Income tax this month')) ?></label>

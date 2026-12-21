@@ -60,6 +60,7 @@ require APP_ROOT . '/app/countries/gulf.php';
 require APP_ROOT . '/app/salary.php';
 require APP_ROOT . '/app/offer.php';
 require APP_ROOT . '/app/payroll.php';
+require APP_ROOT . '/app/provider.php';
 require APP_ROOT . '/app/payslip.php';
 require APP_ROOT . '/app/chat.php';
 

@@ -47,17 +47,21 @@ function teams_post(array $cardBody, array $actions = []): ?string
     return null;
 }
 
-/** @return array{0:int,1:string,2:?string} [status code, body, transport error] */
-function http_post_json(string $url, string $json): array
+/**
+ * POST a JSON body. $headers are extra "Name: value" lines (e.g. an API key).
+ * @return array{0:int,1:string,2:?string} [status code, body, transport error]
+ */
+function http_post_json(string $url, string $json, array $headers = [], int $timeout = 15): array
 {
+    $headers = array_merge(['Content-Type: application/json'], $headers);
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $json,
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER     => $headers,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_TIMEOUT        => $timeout,
             CURLOPT_CONNECTTIMEOUT => 8,
         ]);
         $body = curl_exec($ch);
@@ -67,8 +71,8 @@ function http_post_json(string $url, string $json): array
         return [$code, (string)$body, $err];
     }
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $json,
-        'timeout' => 15, 'ignore_errors' => true,
+        'method' => 'POST', 'header' => implode("\r\n", $headers) . "\r\n", 'content' => $json,
+        'timeout' => $timeout, 'ignore_errors' => true,
     ]]);
     $body = @file_get_contents($url, false, $ctx);
     $code = 0;

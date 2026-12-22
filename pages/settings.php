@@ -10,7 +10,7 @@ if ($payrollOnly && !payroll_can_manage()) {
 require_once APP_ROOT . '/app/demo.php';
 
 $tab = (string)input('tab', $payrollOnly ? 'payroll' : 'general');
-$tabs = $payrollOnly ? ['payroll'] : ['general', 'email', 'daily', 'teams', 'performance', 'payroll', 'files', 'backup', 'demo', 'system'];
+$tabs = $payrollOnly ? ['payroll'] : ['general', 'email', 'daily', 'teams', 'ai', 'performance', 'payroll', 'files', 'backup', 'demo', 'system'];
 if ($payrollOnly && is_post() && !in_array($action, ['payroll', 'payroll_logo_delete'], true)) {
     abort(403);
 }
@@ -124,6 +124,54 @@ if (is_post()) {
             log_notification('teams_test', 'teams', uid(), today(), null, 'Teams', $err);
             $err ? flash('danger', $err) : flash('success', t('Test message posted. Check your Teams channel.'));
             redirect(url('settings', ['tab' => 'teams']));
+
+        case 'ai':
+            $provider = isset(ai_providers()[input('ai_provider')]) ? (string)input('ai_provider') : 'claude';
+            $vals = [
+                'ai_enabled'        => input('ai_enabled') ? '1' : '0',
+                'ai_personal_keys'  => input('ai_personal_keys') ? '1' : '0',
+                'ai_provider'       => $provider,
+                'ai_model'          => mb_substr(preg_replace('/[^A-Za-z0-9._:\/-]/', '', (string)input('ai_model', '')), 0, 80),
+                'ai_daily_limit'    => (string)max(0, min(1000, (int)input('ai_daily_limit', 50))),
+                'ai_base_url'       => '',
+            ];
+            $baseUrl = trim((string)input('ai_base_url', ''));
+            if ($provider === 'local') {
+                if ($baseUrl !== '' && !preg_match('#^https?://\S+$#', $baseUrl)) {
+                    flash('danger', t('The server address must start with https:// or http://'));
+                    redirect(url('settings', ['tab' => 'ai']));
+                }
+                $vals['ai_base_url'] = $baseUrl !== '' ? rtrim($baseUrl, '/') : AI_LOCAL_URL;
+            }
+            if ($vals['ai_model'] === '') {
+                $vals['ai_model'] = ai_providers()[$provider]['model'];
+            }
+            $key = trim((string)($_POST['ai_api_key'] ?? ''));
+            if ($key !== '') {
+                $vals['ai_api_key'] = encrypt_secret($key);
+            } elseif (input('clear_key') || $provider !== ai_config()['provider']) {
+                $vals['ai_api_key'] = ''; // a key belongs to one provider
+            }
+            save_settings($vals, ['ai_api_key']);
+            if ($vals['ai_enabled'] === '1' && !ai_configured() && $vals['ai_personal_keys'] !== '1') {
+                flash('warning', t('Saved, but Ask Seyal stays off until a company AI key and model are set, or people may use their own key.'));
+            } else {
+                flash('success', t('Ask Seyal settings saved.') . (ai_configured() ? ' ' . t('Use Test connection to check the company AI.') : ''));
+            }
+            redirect(url('settings', ['tab' => 'ai']));
+
+        case 'ai_test':
+            if (!ai_configured()) {
+                flash('danger', t('Enter an API key and a model first.'));
+                redirect(url('settings', ['tab' => 'ai']));
+            }
+            session_write_close();
+            @set_time_limit(AI_TIMEOUT * AI_MAX_ROUNDS + 30);
+            $res = ai_answer('Connection test: reply with the single word OK.', [], ai_config(), 'text');
+            session_start();
+            $res['ok'] ? flash('success', t('Connection works. The AI replied: :reply', ['reply' => mb_strimwidth($res['answer'], 0, 80, '…')]))
+                       : flash('danger', t('Connection failed: :error', ['error' => (string)$res['error']]));
+            redirect(url('settings', ['tab' => 'ai']));
 
         case 'performance':
             save_settings([
@@ -321,6 +369,19 @@ if (is_post()) {
 }
 
 $data = ['pageTitle' => t('Settings'), 'tab' => $tab, 'tabs' => $tabs];
+if ($tab === 'ai') {
+    // Counts only: what people asked stays private to them.
+    $since = date('Y-m-d', strtotime('-30 days'));
+    $data['aiUsage'] = row("SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS people, SUM(error IS NOT NULL) AS failed,
+                                   COALESCE(SUM(CASE WHEN key_source = 'company' THEN input_tokens END), 0) AS tin,
+                                   COALESCE(SUM(CASE WHEN key_source = 'company' THEN output_tokens END), 0) AS tout,
+                                   SUM(key_source = 'personal') AS own
+                            FROM ask_queries WHERE created_at >= ?", [$since]);
+    $data['aiPeople'] = rows("SELECT u.name, COUNT(*) AS n, SUM(q.key_source = 'personal') AS own, SUM(q.error IS NOT NULL) AS failed
+                              FROM ask_queries q JOIN users u ON u.id = q.user_id WHERE q.created_at >= ?
+                              GROUP BY q.user_id, u.name ORDER BY n DESC LIMIT 15", [$since]);
+    $data['aiOwnKeys'] = (int)val('SELECT COUNT(*) FROM ask_user_keys WHERE is_active = 1');
+}
 if ($tab === 'backup') {
     $data['backups'] = list_backups();
 }

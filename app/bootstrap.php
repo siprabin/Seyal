@@ -66,6 +66,8 @@ require APP_ROOT . '/app/loans.php';
 require APP_ROOT . '/app/letters.php';
 require APP_ROOT . '/app/payslip.php';
 require APP_ROOT . '/app/chat.php';
+require APP_ROOT . '/app/ai.php';
+require APP_ROOT . '/app/ai_tools.php';
 
 date_default_timezone_set(setting('timezone', 'Asia/Kolkata'));
 

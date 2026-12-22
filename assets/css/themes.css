@@ -81,7 +81,8 @@ html[data-theme="midnight"] kbd { background: var(--sy-hover); border-color: var
 html[data-theme="midnight"] .sidebar-nav .nav-link { border-radius: 12px; }
 html[data-theme="midnight"] .sidebar-nav .nav-link.active { background: var(--mn-nav-active); color: var(--mn-nav-active-text); box-shadow: inset 0 0 0 1px rgba(77,156,240,.38), 0 0 24px -8px rgba(77,156,240,.6); }
 html[data-theme="midnight"] .sidebar-nav .nav-link.active i { color: var(--mn-nav-active-icon); }
-html[data-theme="midnight"] .topbar { border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; height: 72px; }
+/* The bar is painted with the same fixed aurora as the page, so it looks see-through but content scrolling under it stays hidden. */
+html[data-theme="midnight"] .topbar { border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; height: 72px; background: var(--mn-aurora); background-attachment: fixed; }
 html[data-theme="midnight"] .topbar-title { font-weight: 600; }
 html[data-theme="midnight"] .card { --bs-card-bg: var(--mn-glass); border-color: var(--sy-border); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), var(--sy-shadow-sm); }
 html[data-theme="midnight"] a.card:hover { border-color: rgba(77,156,240,.5); box-shadow: 0 0 0 1px rgba(77,156,240,.25), 0 18px 40px -18px rgba(77,156,240,.55); }
@@ -404,7 +405,10 @@ html[data-theme="glass"] .sidebar-nav .nav-link { border-radius: 12px; }
 html[data-theme="glass"] .sidebar-nav .nav-link:hover { background: var(--sy-hover); }
 html[data-theme="glass"] .sidebar-nav .nav-link.active { background: var(--gl-raised); color: var(--sy-text); font-weight: 600; box-shadow: var(--gl-edge), 0 4px 14px rgba(0,0,0,.08); }
 html[data-theme="glass"] .sidebar-nav .nav-link.active i { color: var(--sy-primary); }
-html[data-theme="glass"] .topbar { margin: 12px 12px 0; top: 12px; height: 58px; border-radius: 20px; border: 0; background: var(--gl-pane); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: var(--gl-edge), var(--sy-shadow-sm); }
+/* The floating bar sits 12px from the top. A strip painted with the page's own fixed backdrop covers that gap and the bar's
+   rounded top corners, so content scrolling up is hidden there; the bar itself is a stronger frost so text under it does not show through. */
+html[data-theme="glass"] .main::before { content: ""; display: block; position: sticky; top: 0; z-index: 1019; height: 32px; margin-bottom: -20px; background: var(--gl-backdrop); background-attachment: fixed; }
+html[data-theme="glass"] .topbar { margin: 0 12px; top: 12px; height: 58px; border-radius: 20px; border: 0; background: var(--gl-pane-strong); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: var(--gl-edge), var(--sy-shadow-sm); }
 html[data-theme="glass"] .topbar .icon-btn { border-radius: 50%; }
 html[data-theme="glass"] .topbar-sep { background: var(--gl-line); }
 
@@ -438,6 +442,9 @@ html[data-theme="glass"] .nav-tabs .nav-link.active { background: var(--gl-raise
 
 /* Menus, dialogs and side panels: thicker frost */
 html[data-theme="glass"] :is(.dropdown-menu, .modal-content, .offcanvas, .tour-pop) { --bs-dropdown-bg: var(--gl-pane-strong); --bs-modal-bg: var(--gl-pane-strong); --bs-offcanvas-bg: var(--gl-pane-strong); background-color: var(--gl-pane-strong); -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%); border: 0; box-shadow: var(--gl-edge), var(--sy-shadow-lg); }
+/* A menu opened inside the top bar or a card cannot frost what is behind it (a blur inside another blur only sees its parent),
+   so menus are solid instead of see-through. */
+html[data-theme="glass"] .dropdown-menu { --bs-dropdown-bg: var(--bs-body-bg); background-color: var(--bs-body-bg); }
 html[data-theme="glass"] .dropdown-menu { border-radius: 16px; padding: .35rem; }
 html[data-theme="glass"] .dropdown-item { border-radius: 10px; }
 html[data-theme="glass"] .modal-content { border-radius: 24px; }

@@ -12,6 +12,7 @@ $sections = [
     'mytasks'   => 'My Tasks',
     'projects'  => 'Projects and tasks',
     'chat'      => 'Team chat',
+    'ask-seyal' => 'Ask Seyal',
     'managers'  => 'For managers',
     'perf'      => 'Performance and appraisals',
     'hr'        => 'Your employee details (HR)',
@@ -110,6 +111,19 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
   <li>New messages show up within a few seconds while the chat is open. Use the search box at the top of the list to find old messages in your conversations.</li>
 </ul>
 <p><strong>Who controls channels:</strong> whoever created a channel can rename it, remove people from a private channel or archive it (an archived channel stays readable). People with the <em>chat moderator</em> permission (the Super Admin by default) can do this for any channel they can see and remove messages in it. Who may chat and create channels is set under <strong>Roles &amp; Permissions</strong>.</p>
+
+<h2 id="ask-seyal">Ask Seyal</h2>
+<p>Click <strong><i class="bi bi-stars"></i> Ask Seyal</strong> at the top of any page and type a question in your own words. The answer appears in the panel, with links to the projects, tasks and pages it used.</p>
+<ul>
+  <li><strong>Good questions:</strong> "How many leave days do I have left?", "What is overdue for me this week?", "My net pay for the last 6 months", "Which projects are off track or at risk?", "Who is on leave next week?", "Hours logged on the website project this month, by person".</li>
+  <li><strong>Text, table or chart:</strong> under the question box, choose <em>Answer as</em> Text, Table or Chart, or leave it on Auto to let Seyal pick. Under a chart, <em>Show the numbers</em> lists the figures it is drawn from.</li>
+  <li><strong>Follow-ups</strong> work: after an answer, ask "only the urgent ones" or "and last month?". <i class="bi bi-plus-square"></i> starts a new conversation, <i class="bi bi-clock-history"></i> shows your recent questions and <i class="bi bi-trash3"></i> deletes your question history.</li>
+  <li><strong>Only your data:</strong> Ask Seyal looks things up as you, so it uses the same projects, tasks and team you can already see. Your leave balance, payslips, expense claims and loans are your own: nobody can see them through Ask Seyal, and you cannot see anyone else's, even if you work in HR. It never reads employee records (ID, bank, documents) or chat messages, and it cannot change anything.</li>
+  <li><strong>Private questions:</strong> only you can read your questions and answers. Administrators see how many questions were asked, not what they were.</li>
+  <li><strong>Your own AI key:</strong> if your administrator allows it, you can use your own Claude, ChatGPT or Gemini account under <strong>My Profile → Ask Seyal: my own AI key</strong>. It is stored encrypted, never shown again, and used only for your questions; the company's daily limit does not apply to it.</li>
+  <li><strong>Check important numbers:</strong> AI can make mistakes. Open the linked page before acting on a figure that matters.</li>
+</ul>
+<p>Ask Seyal appears once an administrator has turned it on (Settings → Ask Seyal). Who may use it is set under <strong>Roles &amp; Permissions</strong> (everyone except client logins by default), and there may be a daily limit on questions asked with the company AI.</p>
 
 <h2 id="managers">For managers <?= $who('Managers') ?></h2>
 <h3>Team Day</h3>
@@ -304,6 +318,7 @@ $who = fn(string $label) => '<span class="badge bg-light text-dark border fw-nor
       <li><em>General</em> — company name, time zone, date format, default language for new users.</li>
       <li><em>Email</em> and <em>Microsoft Teams</em> — where Close Day summaries and digests go (each has a test button).</li>
       <li><em>Daily work</em> — who logs their day, reminder times, and <strong>Location at Start Day and Close Day</strong> (Off / Ask / Required; needs HTTPS). Working days and holidays are under <strong>People → Attendance</strong>.</li>
+      <li><em>Ask Seyal</em> — turn it on, set the company AI (Claude, ChatGPT, Gemini, or a local model run with Ollama: provider, API key, model and a daily limit per person) and choose whether people may add their own AI key in My Profile. <strong>Test connection</strong> checks the company key. The tab shows how many questions were asked in the last 30 days, never what was asked.</li>
       <li><em>Performance</em>, <em>File uploads</em>, <em>Backup</em> (back up now, nightly backups), <em>Demo data</em>, <em>System</em> (version, scheduler, <strong>Run database updates</strong> after an upgrade).</li>
     </ul></li>
   <li><strong>Audit Log</strong> — every change: who, what and when.</li>

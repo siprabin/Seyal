@@ -112,6 +112,7 @@ function audit_action_label(string $action): string
         'send_offer' => 'Sent offer letter', 'accept' => 'Accepted', 'decline' => 'Declined', 'withdraw' => 'Withdrew',
         'issue' => 'Issued', 'add_template' => 'Added template', 'edit_template' => 'Changed template',
         'reset_template' => 'Restored default text',
+        'ask' => 'Asked a question', 'clear_history' => 'Cleared question history', 'save_key' => 'Saved own AI key', 'remove_key' => 'Removed own AI key',
     ][$action] ?? $action);
 }
 
@@ -125,5 +126,6 @@ function audit_entity_label(string $type): string
         'leave' => 'Leave', 'leave_type' => 'Leave type', 'attendance' => 'Attendance', 'holiday' => 'Holiday',
         'salary' => 'Salary', 'salary_component' => 'Salary component', 'offer' => 'Offer letter',
         'payroll' => 'Payroll', 'statutory_rule' => 'Statutory rules', 'expense' => 'Expense claim', 'loan' => 'Loan', 'letter' => 'HR letter',
+        'ask' => 'Ask Seyal',
     ][$type] ?? $type);
 }

@@ -12,7 +12,7 @@ switch ($action) {
             update('users', ['tour_seen_at' => now()], ['id' => uid()]);
             // The tour already showed what is new, so the announcement is not shown on top of it.
             if (array_key_exists('news_seen', user())) {
-                update('users', ['news_seen' => WHATS_NEW], ['id' => uid()]);
+                update('users', ['news_seen' => whats_new_key()], ['id' => uid()]);
             }
         }
         json_out(['ok' => true]);
@@ -23,7 +23,7 @@ switch ($action) {
             abort(405);
         }
         if (array_key_exists('news_seen', user())) {
-            update('users', ['news_seen' => WHATS_NEW], ['id' => uid()]);
+            update('users', ['news_seen' => whats_new_key()], ['id' => uid()]);
         }
         if (in_array(input('go'), ['chat', 'leave'], true)) {
             redirect(url((string)input('go')));

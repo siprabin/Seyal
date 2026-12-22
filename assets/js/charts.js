@@ -1,4 +1,5 @@
-/* Draws every <canvas data-chart='{"type":..,"data":..,"options":..}'> with Chart.js, in the current light or dark theme. */
+/* Draws every <canvas data-chart='{"type":..,"data":..,"options":..}'> with Chart.js, in the current light or dark theme.
+   window.seyalCharts.draw(element) draws charts added later (Ask Seyal answers). */
 (function () {
   'use strict';
   if (!window.Chart) return;
@@ -32,7 +33,10 @@
   Chart.defaults.maintainAspectRatio = false;
   applyDefaults();
 
-  document.querySelectorAll('canvas[data-chart]').forEach(function (cv) {
+  // Draw the charts inside root (the page, or new content such as an Ask Seyal answer) that are not drawn yet.
+  function draw(root) {
+  (root || document).querySelectorAll('canvas[data-chart]').forEach(function (cv) {
+    if (Chart.getChart(cv)) return;
     var cfg;
     try { cfg = JSON.parse(cv.getAttribute('data-chart')); } catch (e) { return; }
     cfg.options = cfg.options || {};
@@ -53,11 +57,15 @@
     }
     charts.push(new Chart(cv, cfg));
   });
+  }
+  draw(document);
+  window.seyalCharts = { draw: draw };
 
   // Redraw in the new colours when the person switches between light and dark.
   document.addEventListener('seyal:theme', function () {
     applyDefaults();
     var c = themeColors();
+    charts = charts.filter(function (ch) { return ch.canvas && ch.canvas.isConnected; });
     charts.forEach(function (ch) {
       Object.keys(ch.options.scales || {}).forEach(function (k) {
         var s = ch.options.scales[k];

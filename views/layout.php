@@ -7,6 +7,7 @@ $updatePending = !empty($GLOBALS['APP_UPDATE_PENDING']);
 $myDay = (!$updatePending && daylog_enabled_for($u)) ? get_work_day((int)$u['id'], today()) : null;
 $hasTeam = !$updatePending && team_member_ids();
 $whatsNew = !$updatePending && whats_new_available();
+$askSeyal = !$updatePending && ai_can_open();
 $nav = [
     ['dashboard', 'bi-speedometer2', t('Dashboard'), true],
     ['overview', 'bi-activity', t('Project Pulse'), !$updatePending && ($hasTeam || can('projects.view_all') || can('reports.view'))],
@@ -117,6 +118,9 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
             <a href="<?= e(url('myday')) ?>" class="btn btn-outline-secondary btn-sm text-nowrap day-pill" data-tour="day"><i class="bi bi-check-circle-fill text-success"></i><span class="d-none d-sm-inline"><?= e(t('Day closed')) ?></span></a>
           <?php endif; ?>
         <?php endif; ?>
+        <?php if ($askSeyal): ?>
+          <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-bs-toggle="offcanvas" data-bs-target="#askPanel" aria-controls="askPanel" data-tour="ask" title="<?= e(t('Ask Seyal')) ?>"><i class="bi bi-stars"></i><span class="d-none d-md-inline ms-1"><?= e(t('Ask Seyal')) ?></span></button>
+        <?php endif; ?>
         <span class="topbar-sep d-none d-sm-block"></span>
         <div class="dropdown d-none d-sm-block">
           <button type="button" class="icon-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="<?= e(t('Theme')) ?>" aria-label="<?= e(t('Theme')) ?>"><i class="bi bi-palette2"></i></button>
@@ -208,6 +212,7 @@ $navBlock = function (array $items, ?string $heading = null) use ($current) {
 </div>
 <script src="<?= asset('js/shell.js') ?>"></script>
 <?php if ($whatsNew) require APP_ROOT . '/views/partials/whats_new.php'; ?>
+<?php if ($askSeyal): require APP_ROOT . '/views/partials/ask_panel.php'; ?><script src="<?= asset('js/ask.js') ?>"></script><?php endif; ?>
 <?php if (!$updatePending): ?>
 <script>window.SEYAL_TOUR = <?= json_encode(tour_config(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <script src="<?= asset('js/tour.js') ?>"></script>

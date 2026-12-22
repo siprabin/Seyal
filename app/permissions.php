@@ -38,6 +38,7 @@ function permission_list(): array
         'team.view_all'            => ['Daily work', 'See everyone\'s daily work logs'],
         'team.view_department'     => ['Daily work', 'See daily work logs of own department'],
         'reports.view'             => ['Performance', 'Open reports and exports (for the people and projects they can see)'],
+        'ask.use'                  => ['Ask Seyal', 'Ask questions about their own work and the projects and people they can see'],
         'appraisals.publish'       => ['Performance', 'Publish appraisals to employees (and reopen finalised ones)'],
         'audit.view'               => ['System', 'View the full audit log'],
         'settings.manage'          => ['System', 'Change system settings'],
@@ -48,10 +49,10 @@ function permission_list(): array
 function default_role_permissions(): array
 {
     return [
-        ROLE_SENIOR    => ['team.view_all', 'projects.view_all', 'projects.create', 'projects.manage_all', 'clients.view', 'clients.manage', 'users.view', 'audit.view', 'reports.view', 'chat.use', 'chat.create_channel'],
-        ROLE_DEPT_HEAD => ['team.view_department', 'projects.view_department', 'projects.create', 'projects.manage_all', 'clients.view', 'clients.manage', 'users.view', 'reports.view', 'chat.use', 'chat.create_channel'],
-        ROLE_MANAGER   => ['projects.create', 'clients.view', 'clients.manage', 'users.view', 'reports.view', 'chat.use', 'chat.create_channel'],
-        ROLE_MEMBER    => ['chat.use'],
+        ROLE_SENIOR    => ['team.view_all', 'projects.view_all', 'projects.create', 'projects.manage_all', 'clients.view', 'clients.manage', 'users.view', 'audit.view', 'reports.view', 'chat.use', 'chat.create_channel', 'ask.use'],
+        ROLE_DEPT_HEAD => ['team.view_department', 'projects.view_department', 'projects.create', 'projects.manage_all', 'clients.view', 'clients.manage', 'users.view', 'reports.view', 'chat.use', 'chat.create_channel', 'ask.use'],
+        ROLE_MANAGER   => ['projects.create', 'clients.view', 'clients.manage', 'users.view', 'reports.view', 'chat.use', 'chat.create_channel', 'ask.use'],
+        ROLE_MEMBER    => ['chat.use', 'ask.use'],
         ROLE_CLIENT    => [],
     ];
 }

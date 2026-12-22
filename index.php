@@ -42,6 +42,7 @@ $routes = [
     'payroll'     => 'payroll',
     'org'         => 'org',
     'chat'        => 'chat',
+    'ask'         => 'ask',
     'myday'       => 'myday',
     'team'        => 'team',
     'aitools'     => 'aitools',

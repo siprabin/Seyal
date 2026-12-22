@@ -254,7 +254,7 @@ switch ($action) {
             abort(403);
         }
         $type = row('SELECT * FROM leave_types WHERE id = ?', [input_int('leave_type_id') ?? 0]);
-        $days = round((float)str_replace(',', '.', (string)input('days', '0')) * 2) / 2;
+        $days = round((float)str_replace(',', '.', (string)input('days', '0')), 2);
         $note = mb_substr(trim((string)input('note', '')), 0, 255);
         $year = lv_year();
         $back = url('leave', ['a' => 'person', 'id' => $userId, 'year' => $year]);
@@ -326,9 +326,9 @@ switch ($action) {
                 $clean[] = [
                     'id' => ctype_digit((string)$key) ? (int)$key : null, 'code' => $code, 'name' => $name, 'is_paid' => $paid, 'is_work' => $work,
                     'monthly_limit' => max(0, min(31, round((float)($r['monthly_limit'] ?? 0) * 2) / 2)),
-                    'yearly_quota' => max(0, min(365, round((float)($r['yearly_quota'] ?? 0) * 2) / 2)),
+                    'yearly_quota' => max(0, min(365, round((float)($r['yearly_quota'] ?? 0), 2))),
                     'accrual' => $paid ? $accrual : 'none',
-                    'carry_forward_max' => max(0, min(365, round((float)($r['carry_forward_max'] ?? 0) * 2) / 2)),
+                    'carry_forward_max' => max(0, min(365, round((float)($r['carry_forward_max'] ?? 0), 2))),
                     'allow_half_day' => !empty($r['allow_half_day']) ? 1 : 0, 'is_active' => !empty($r['is_active']) ? 1 : 0,
                 ];
             }

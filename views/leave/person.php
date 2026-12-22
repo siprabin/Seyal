@@ -67,7 +67,7 @@ $kinds = [
               <div class="col-7"><select class="form-select" name="leave_type_id" aria-label="<?= e(t('Leave type')) ?>" required>
                 <?php foreach ($types as $lt): if (!leave_has_balance($lt)) continue; ?><option value="<?= (int)$lt['id'] ?>"><?= e($lt['code'] . ' · ' . $lt['name']) ?></option><?php endforeach; ?>
               </select></div>
-              <div class="col-5"><input type="number" class="form-control" name="days" step="0.5" min="-365" max="365" required placeholder="<?= e(t('e.g. 2 or -1')) ?>" aria-label="<?= e(t('Days')) ?>"></div>
+              <div class="col-5"><input type="number" class="form-control" name="days" step="0.01" min="-365" max="365" required placeholder="<?= e(t('e.g. 2 or -1')) ?>" aria-label="<?= e(t('Days')) ?>"></div>
             </div>
             <input type="text" class="form-control mb-2" name="note" maxlength="255" required placeholder="<?= e(t('Reason, e.g. opening balance')) ?>" aria-label="<?= e(t('Reason')) ?>">
             <button class="btn btn-outline-primary btn-sm"><?= e(t('Save')) ?></button>

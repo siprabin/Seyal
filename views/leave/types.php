@@ -26,11 +26,11 @@
           <td class="ps-3"><input class="form-control form-control-sm text-uppercase" name="types[<?= $k ?>][code]" value="<?= e($lt['code']) ?>" maxlength="10" placeholder="<?= $new ? e(t('New')) : '' ?>" aria-label="<?= e(t('Code')) ?>"></td>
           <td><input class="form-control form-control-sm" name="types[<?= $k ?>][name]" value="<?= e($lt['name']) ?>" maxlength="60" aria-label="<?= e(t('Name')) ?>"></td>
           <td class="text-center"><input class="form-check-input" type="checkbox" name="types[<?= $k ?>][is_paid]" value="1"<?= checked($lt['is_paid']) ?> aria-label="<?= e(t('Paid')) ?>"></td>
-          <td><input class="form-control form-control-sm" type="number" step="0.5" min="0" max="365" name="types[<?= $k ?>][yearly_quota]" value="<?= e(fmt_days((float)$lt['yearly_quota'])) ?>" aria-label="<?= e(t('Days a year')) ?>"></td>
+          <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" max="365" name="types[<?= $k ?>][yearly_quota]" value="<?= e(fmt_days((float)$lt['yearly_quota'])) ?>" aria-label="<?= e(t('Days a year')) ?>"></td>
           <td><select class="form-select form-select-sm" name="types[<?= $k ?>][accrual]" aria-label="<?= e(t('How it is given')) ?>">
             <?php foreach ($accruals as $ak => $alabel): ?><option value="<?= e($ak) ?>"<?= selected($lt['accrual'], $ak) ?>><?= e($alabel) ?></option><?php endforeach; ?>
           </select></td>
-          <td><input class="form-control form-control-sm" type="number" step="0.5" min="0" max="365" name="types[<?= $k ?>][carry_forward_max]" value="<?= e(fmt_days((float)$lt['carry_forward_max'])) ?>" aria-label="<?= e(t('Carry forward')) ?>"></td>
+          <td><input class="form-control form-control-sm" type="number" step="0.01" min="0" max="365" name="types[<?= $k ?>][carry_forward_max]" value="<?= e(fmt_days((float)$lt['carry_forward_max'])) ?>" aria-label="<?= e(t('Carry forward')) ?>"></td>
           <td><input class="form-control form-control-sm" type="number" step="0.5" min="0" max="31" name="types[<?= $k ?>][monthly_limit]" value="<?= e(fmt_days((float)$lt['monthly_limit'])) ?>" aria-label="<?= e(t('Monthly limit')) ?>"></td>
           <td class="text-center"><input class="form-check-input" type="checkbox" name="types[<?= $k ?>][allow_half_day]" value="1"<?= checked($lt['allow_half_day']) ?> aria-label="<?= e(t('Half days')) ?>"></td>
           <td class="text-center"><input class="form-check-input" type="checkbox" name="types[<?= $k ?>][is_work]" value="1"<?= checked($lt['is_work']) ?> aria-label="<?= e(t('Working day')) ?>"></td>
